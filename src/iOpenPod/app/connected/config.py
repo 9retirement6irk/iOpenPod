@@ -144,7 +144,7 @@ class BookOrbitConfig:
 class PodcastMark:
     """A podcast episode's state when the iPod and PinePods last agreed."""
 
-    episode_id: int  # PinePods' episode id
+    episode_id: int  # PinePods' episode id; a YouTube video's is negative (pine_key)
     ipod_position_ms: int = 0
     ipod_plays: int = 0
     ipod_last_played: int = 0

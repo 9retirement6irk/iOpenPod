@@ -37,7 +37,7 @@ in one **Sync with Host**, with nothing exported by hand.
 | [Plex](https://www.plex.tv/) | Music, playlists, movies, TV shows and music videos; plays and star ratings go back to Plex | Connected → Plex |
 | [Grimmory](https://github.com/grimmory-tools/grimmory) | Audiobooks, with listening progress kept in step both ways | Connected → Grimmory |
 | [BookOrbit](https://github.com/bookorbit/bookorbit) | Audiobooks, with listening progress kept in step both ways | Connected → BookOrbit |
-| [PinePods](https://github.com/madeofpendletonwool/PinePods) | Your podcast subscriptions, with listening progress kept in step both ways | Connected → PinePods |
+| [PinePods](https://github.com/madeofpendletonwool/PinePods) | Your podcasts and YouTube channels, served by PinePods, with listening progress kept in step both ways | Connected → PinePods |
 | [Immich](https://immich.app/) | Photos from Favorites, albums, people or single photos | Connected → Immich |
 | [Memos](https://usememos.com/) | Notes from the tags you choose, in Extras → Notes | Connected → Notes |
 | Calendars | `.ics` files and subscription links, in Extras → Calendars | Connected → Calendars |
@@ -163,10 +163,17 @@ address and the key on **Connected → PinePods**. The key is kept in your syste
 keychain.
 
 **Add PinePods Podcasts to This iPod** subscribes the iPod to every PinePods
-podcast it doesn't have yet. From then on they're ordinary iPod podcasts: episodes
-download from each podcast's feed during Sync, with the episode count and clearing
-rules from the **Podcasts** page. YouTube channels, and feeds that need a login,
-are skipped (feeds with a login can be added on the Podcasts page).
+podcast and YouTube channel it doesn't have yet. From then on they're ordinary iPod
+podcasts, with the episode count and clearing rules from the **Podcasts** page, and
+PinePods serves the episodes during Sync: files it already has, and the rest fetched
+through it from the publisher (with any login PinePods keeps for that feed). A
+YouTube video PinePods hasn't fetched yet is fetched first; that needs downloads to
+the PinePods server turned on, and a long video may arrive at a later Sync. Your API
+key is never stored on the iPod.
+
+Podcasts added by version 2.1.4-3 come from their publishers' feeds and stay that
+way. To have PinePods serve one, remove it on the **Podcasts** page and add PinePods
+podcasts again (its episodes download again).
 
 Listening progress is matched episode by episode. Before each Sync, where you
 stopped and what you finished on the iPod goes to PinePods. **Sync Progress Now**

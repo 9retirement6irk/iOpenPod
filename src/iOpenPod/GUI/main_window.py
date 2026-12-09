@@ -30,6 +30,7 @@ from iOpenPod.app.artwork_policy import rockbox_tag_policy
 from iOpenPod.app.backups import BackupProgress
 from iOpenPod.app.chaptered_conversion_controller import ChapteredConversionController
 from iOpenPod.app.connected.config import ConnectedConfigStore
+from iOpenPod.app.connected.pinepods_podcasts import PinePodsPodcasts
 from iOpenPod.app.connected_controller import (
     STREAMED_SOURCES,
     ConnectedController,
@@ -291,6 +292,10 @@ class MainWindow(QMainWindow):
             context.device_controller,
             context.device_coordinator,
             self,
+        )
+        # PinePods serves the episodes of the shows added from it (ADR-0908).
+        context.podcast_controller.access.services = (
+            PinePodsPodcasts(self._connected.pinepods_source),
         )
         self._connected.result.connect(self._connected_result)
         self._connected.message.connect(self._connected_message)

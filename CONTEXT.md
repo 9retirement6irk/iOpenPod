@@ -30,9 +30,11 @@ and publishes it immediately; see
 BookOrbit connects with an API key and exchanges listening progress through its
 playback state; see
 [ADR-0906](docs/adr/0906-bookorbit-audiobooks-and-listening-progress.md).
-PinePods subscribes the iPod to its podcasts and exchanges episode progress through
-iOpenPod's podcast catalog; see
-[ADR-0907](docs/adr/0907-pinepods-podcast-subscriptions-and-progress.md).
+PinePods subscribes the iPod to its podcasts and YouTube channels, serves their
+episodes to podcast sync, and exchanges episode progress through iOpenPod's podcast
+catalog; see
+[ADR-0907](docs/adr/0907-pinepods-podcast-subscriptions-and-progress.md) and
+[ADR-0908](docs/adr/0908-pinepods-serves-podcast-media-and-youtube.md).
 
 Settings > Sync offers default-off **Scrobble Ratings** for connected Last.fm and
 ListenBrainz accounts. During manual scrobbling or the enabled Sync scrobble step,

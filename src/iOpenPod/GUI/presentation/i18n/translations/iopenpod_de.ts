@@ -7452,7 +7452,7 @@ Wählen Sie „Herunterladen und installieren“, um Python, Analysebibliotheken
     </message>
     <message>
         <source>Subscribes this iPod to every PinePods podcast it doesn&apos;t have yet. Episodes then download from each podcast&apos;s feed during Sync, as set on the Podcasts page (how many episodes, and clearing ones you&apos;ve heard). YouTube channels and podcasts that need a login are skipped.</source>
-        <translation>Abonniert auf diesem iPod jeden PinePods-Podcast, den er noch nicht hat. Folgen werden dann bei der Synchronisation aus dem Feed des jeweiligen Podcasts geladen, wie auf der Seite „Podcasts“ eingestellt (wie viele Folgen, und ob gehörte entfernt werden). YouTube-Kanäle und Podcasts, die eine Anmeldung brauchen, werden übersprungen.</translation>
+        <translation type="vanished">Abonniert auf diesem iPod jeden PinePods-Podcast, den er noch nicht hat. Folgen werden dann bei der Synchronisation aus dem Feed des jeweiligen Podcasts geladen, wie auf der Seite „Podcasts“ eingestellt (wie viele Folgen, und ob gehörte entfernt werden). YouTube-Kanäle und Podcasts, die eine Anmeldung brauchen, werden übersprungen.</translation>
     </message>
     <message>
         <source>Listening progress</source>
@@ -7492,7 +7492,7 @@ Wählen Sie „Herunterladen und installieren“, um Python, Analysebibliotheken
     </message>
     <message>
         <source>PinePods has no podcast feeds to add.</source>
-        <translation>PinePods hat keine Podcast-Feeds zum Hinzufügen.</translation>
+        <translation type="vanished">PinePods hat keine Podcast-Feeds zum Hinzufügen.</translation>
     </message>
     <message>
         <source>Subscribing this iPod to {count} PinePods podcasts…</source>
@@ -7508,7 +7508,19 @@ Wählen Sie „Herunterladen und installieren“, um Python, Analysebibliotheken
     </message>
     <message>
         <source>{count} YouTube channels were skipped.</source>
-        <translation>{count} YouTube-Kanäle wurden übersprungen.</translation>
+        <translation type="vanished">{count} YouTube-Kanäle wurden übersprungen.</translation>
+    </message>
+    <message>
+        <source>Subscribes this iPod to every PinePods podcast and YouTube channel it doesn&apos;t have yet. During Sync, PinePods serves the episodes, as set on the Podcasts page (how many episodes, and clearing ones you&apos;ve heard). A YouTube video PinePods hasn&apos;t fetched yet is fetched first, which needs downloads to the PinePods server turned on.</source>
+        <translation>Abonniert auf diesem iPod jeden PinePods-Podcast und YouTube-Kanal, den er noch nicht hat. Beim Sync liefert PinePods die Folgen, wie auf der Seite „Podcasts“ eingestellt (wie viele Folgen, und ob gehörte gelöscht werden). Ein YouTube-Video, das PinePods noch nicht geholt hat, wird zuerst geholt; dafür müssen Downloads auf den PinePods-Server aktiviert sein.</translation>
+    </message>
+    <message>
+        <source>PinePods has no podcasts to add.</source>
+        <translation>PinePods hat keine Podcasts zum Hinzufügen.</translation>
+    </message>
+    <message>
+        <source>{count} were already on this iPod from their publishers&apos; feeds and were left as they are. To have PinePods serve one, remove it on the Podcasts page and add PinePods podcasts again.</source>
+        <translation>{count} waren bereits über die Feeds ihrer Anbieter auf diesem iPod und bleiben unverändert. Damit PinePods einen davon liefert, entferne ihn auf der Seite „Podcasts“ und füge die PinePods-Podcasts erneut hinzu.</translation>
     </message>
     <message>
         <source>{count} couldn&apos;t be added:</source>
@@ -14138,6 +14150,10 @@ Playlists: %3</translation>
         <translation>Die Podcast-Anmeldedaten konnten nicht gespeichert werden. Entsperre den Anmeldedatenspeicher deines Betriebssystems oder deaktiviere „Auf diesem Computer merken“ und versuche es erneut.</translation>
     </message>
     <message>
+        <source>Couldn&apos;t reach PinePods. Check your connection and try again.</source>
+        <translation>PinePods ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.</translation>
+    </message>
+    <message>
         <source>Cover Flow devices are sensitive to Artist+Album differences and same-name albums.</source>
         <translation>Bei Geräten mit Cover Flow können Unterschiede zwischen Künstler und Album sowie gleichnamige Alben die Darstellung beeinflussen.</translation>
     </message>
@@ -16214,6 +16230,38 @@ Playlists: %3</translation>
         <translation>Phase · {detail} · {completed}/{total} Titel</translation>
     </message>
     <message>
+        <source>PinePods didn&apos;t let iOpenPod have this episode. Check the API key on the PinePods page.</source>
+        <translation>PinePods hat iOpenPod diese Folge nicht gegeben. Prüfe den API-Schlüssel auf der Seite „PinePods“.</translation>
+    </message>
+    <message>
+        <source>PinePods has no episodes of this podcast yet.</source>
+        <translation>PinePods hat noch keine Folgen dieses Podcasts.</translation>
+    </message>
+    <message>
+        <source>PinePods has no videos of this channel yet.</source>
+        <translation>PinePods hat noch keine Videos dieses Kanals.</translation>
+    </message>
+    <message>
+        <source>PinePods hasn&apos;t got this video, and downloads to the PinePods server are turned off.</source>
+        <translation>PinePods hat dieses Video nicht, und Downloads auf den PinePods-Server sind deaktiviert.</translation>
+    </message>
+    <message>
+        <source>PinePods is still getting this video from YouTube. It will come at a later Sync.</source>
+        <translation>PinePods holt dieses Video noch von YouTube. Es kommt bei einem späteren Sync.</translation>
+    </message>
+    <message>
+        <source>PinePods no longer has this episode.</source>
+        <translation>PinePods hat diese Folge nicht mehr.</translation>
+    </message>
+    <message>
+        <source>PinePods no longer has this podcast. Remove it on the Podcasts page, or add it in PinePods again.</source>
+        <translation>PinePods hat diesen Podcast nicht mehr. Entferne ihn auf der Seite „Podcasts“ oder füge ihn in PinePods erneut hinzu.</translation>
+    </message>
+    <message>
+        <source>PinePods sent the episode somewhere else; it wasn&apos;t followed.</source>
+        <translation>PinePods hat die Folge an eine andere Adresse umgeleitet; dem wurde nicht gefolgt.</translation>
+    </message>
+    <message>
         <source>Reading and checking audio</source>
         <translation>Audio wird gelesen und geprüft</translation>
     </message>
@@ -17066,6 +17114,14 @@ Die akustische Analyse bleibt verfügbar.</translation>
     <message>
         <source>This iPod layout cannot store the playback date; the original sidecar will be archived.</source>
         <translation>Dieses iPod-Format kann den Wiedergabezeitpunkt nicht speichern; die ursprüngliche Begleitdatei wird archiviert.</translation>
+    </message>
+    <message>
+        <source>This isn&apos;t a PinePods episode address.</source>
+        <translation>Das ist keine PinePods-Folgenadresse.</translation>
+    </message>
+    <message>
+        <source>This isn&apos;t a PinePods podcast address.</source>
+        <translation>Das ist keine PinePods-Podcastadresse.</translation>
     </message>
     <message>
         <source>This model or firmware has not been verified for preference editing.</source>

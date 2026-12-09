@@ -77,13 +77,18 @@ def download_episode(
         },
     )
     check()
+    service = access.media_service(url) if access is not None else None
     try:
         with (
-            open_podcast_request(
-                request,
-                timeout=_TIMEOUT_SECONDS,
-                feed_url=addition.subscription.feed_url,
-                access=access,
+            (
+                service.open_media(url, timeout=_TIMEOUT_SECONDS, checkpoint=check)
+                if service is not None
+                else open_podcast_request(
+                    request,
+                    timeout=_TIMEOUT_SECONDS,
+                    feed_url=addition.subscription.feed_url,
+                    access=access,
+                )
             ) as response,
             media_workspace(checkpoint=check) as workspace,
         ):
