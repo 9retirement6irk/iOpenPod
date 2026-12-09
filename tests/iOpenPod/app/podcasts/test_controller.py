@@ -783,3 +783,76 @@ def test_reload_preserves_browsed_feed_episodes_with_fresh_document_settings() -
         assert controller.snapshot.subscriptions[0].sync_settings == settings
     finally:
         controller.shutdown()
+
+
+class _ManyFeeds(_Feeds):
+    """Each feed URL is its own show; one of them is down."""
+
+    def fetch(
+        self, feed_url: str, *, credentials: object = None
+    ) -> PodcastSubscription:
+        self.requests.append(feed_url)
+        if "down" in feed_url:
+            raise PodcastFeedError("The feed couldn't be reached")
+        name = feed_url.rsplit("/", 1)[-1]
+        return PodcastSubscription(
+            f"id-{name}",
+            feed_url,
+            f"Show {name}",
+            SubscriptionSource.USER,
+            episodes=(PodcastEpisode(f"{name}-1", title="Episode"),),
+        )
+
+
+def test_several_feeds_are_subscribed_in_one_write() -> None:
+    existing = PodcastSubscription(
+        "id-a",
+        "https://example.test/a",
+        "Show a",
+        SubscriptionSource.USER,
+    )
+    coordinator = _Coordinator(
+        LoadedPodcastState(
+            PodcastSnapshot((existing,), writable=True), PodcastStateRevision()
+        )
+    )
+    devices = _Devices()
+    feeds = _ManyFeeds(existing)
+    controller = _controller(coordinator, devices, existing, feeds=feeds)
+    reported: list[tuple[int, object]] = []
+    controller.feedsSubscribed.connect(
+        lambda added, notes: reported.append((added, notes))
+    )
+    try:
+        devices.activeIPodChanged.emit(_active_ipod())
+        _wait_until(lambda: controller.can_edit)
+        controller.subscribe_feeds(
+            (
+                "http://example.test:80/a",  # already subscribed, spelled differently
+                "https://example.test/b",
+                "https://example.test/b",
+                "https://down.example.test/c",
+                "https://user:secret@example.test/d",
+                "https://example.test/e",
+            )
+        )
+        _wait_until(lambda: bool(reported))
+        added, notes = reported[0]
+        assert added == 2
+        assert len(coordinator.saved) == 1  # one iPod write for all of them
+        assert [s.title for s in coordinator.saved[0].snapshot.subscriptions] == [
+            "Show a",
+            "Show b",
+            "Show e",
+        ]
+        assert feeds.requests == [
+            "https://example.test/b",
+            "https://down.example.test/c",
+            "https://example.test/e",
+        ]
+        problems = cast("tuple[str, ...]", notes)
+        assert any("needs a login" in note for note in problems)
+        assert any("couldn't be reached" in note for note in problems)
+        assert all("secret" not in note for note in problems)
+    finally:
+        controller.shutdown()

@@ -140,6 +140,28 @@ class BookOrbitConfig:
     marks: tuple[GrimmoryMark, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class PodcastMark:
+    """A podcast episode's state when the iPod and PinePods last agreed."""
+
+    episode_id: int  # PinePods' episode id
+    ipod_position_ms: int = 0
+    ipod_plays: int = 0
+    ipod_last_played: int = 0
+    position_s: int = 0
+    completed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class PinePodsConfig:
+    url: str = ""
+    # The API key owner's name; empty until connected. The key is in the vault.
+    username: str = ""
+    # Send iPod podcast progress to PinePods before each Sync.
+    sync_progress: bool = True
+    marks: tuple[PodcastMark, ...] = ()
+
+
 class TagMatch(StrEnum):
     ANY = "any"
     ALL = "all"
@@ -194,6 +216,7 @@ class ConnectedConfig:
     immich: ImmichConfig = field(default_factory=ImmichConfig)
     grimmory: GrimmoryConfig = field(default_factory=GrimmoryConfig)
     bookorbit: BookOrbitConfig = field(default_factory=BookOrbitConfig)
+    pinepods: PinePodsConfig = field(default_factory=PinePodsConfig)
     # Keep Plex, Grimmory and BookOrbit downloads between Syncs, up to this many GB.
     cache_media: bool = True
     cache_limit_gb: int = 20
@@ -234,6 +257,7 @@ _ITEM_TYPES: dict[tuple[type, str], type] = {
     (GrimmoryConfig, "picks"): GrimmoryPick,
     (GrimmoryConfig, "marks"): GrimmoryMark,
     (BookOrbitConfig, "marks"): GrimmoryMark,
+    (PinePodsConfig, "marks"): PodcastMark,
     (CalendarsConfig, "files"): CalendarFile,
     (ContactsConfig, "files"): ContactsFile,
 }
@@ -371,10 +395,12 @@ __all__ = [
     "ImmichSize",
     "MemosConfig",
     "PathMapping",
+    "PinePodsConfig",
     "PlexConfig",
     "PlexPick",
     "PlexPickKind",
     "PlexVideoSection",
     "PlexVideoUse",
+    "PodcastMark",
     "TagMatch",
 ]

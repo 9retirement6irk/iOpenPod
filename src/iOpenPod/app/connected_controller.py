@@ -32,6 +32,7 @@ from iOpenPod.app.connected.config import (
     PlexPick,
     PlexVideoSection,
     PlexVideoUse,
+    PodcastMark,
 )
 from iOpenPod.app.connected.grimmory import (
     GrimmoryClient,
@@ -60,6 +61,15 @@ from iOpenPod.app.connected.memos import (
     plan_notes,
     summarize,
 )
+from iOpenPod.app.connected.pinepods import (
+    PineEpisode,
+    PinePodsClient,
+    PineResult,
+    PodcastProgressPlan,
+    feed_key,
+    marks_after,
+)
+from iOpenPod.app.connected.pinepods import plan_progress as plan_podcast_progress
 from iOpenPod.app.connected.plex import (
     PlexClient,
     PlexPin,
@@ -91,6 +101,7 @@ if TYPE_CHECKING:
     from iOpenPod.app.core.settings.service import SettingsService
     from iOpenPod.app.device_controller import DeviceController
     from iOpenPod.app.models.device import ActiveIPod
+    from iOpenPod.app.podcasts.models import PodcastSnapshot
     from iOpenPod.app.services.device_coordinator import DeviceCoordinator
     from iPodDB.library import Track
 
@@ -154,6 +165,20 @@ class SyncPreparation:
     marks: tuple[GrimmoryMark, ...] = ()
     notes: tuple[str, ...] = ()
     bookorbit_marks: tuple[GrimmoryMark, ...] = ()
+    pinepods_marks: tuple[PodcastMark, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class PinePodsSent:
+    """PinePods' answer to the iPod's podcast positions."""
+
+    plan: PodcastProgressPlan
+    results: dict[int, PineResult]
+    failed: tuple[str, ...] = ()
+
+    @property
+    def sent(self) -> int:
+        return sum(1 for result in self.results.values() if result.applied)
 
 
 @dataclass(frozen=True, slots=True)
@@ -337,6 +362,13 @@ class ConnectedController(QObject):
                 replace(
                     self._config,
                     bookorbit=replace(self._config.bookorbit, username=""),
+                )
+            )
+        if key is SecretKey.PINEPODS:
+            self.update_config(
+                replace(
+                    self._config,
+                    pinepods=replace(self._config.pinepods, username=""),
                 )
             )
         if key is SecretKey.PLEX:
@@ -796,8 +828,15 @@ class ConnectedController(QObject):
             bookorbit_combine=self._config.bookorbit.combine,
         )
 
-    def prepare_for_sync(self, *, immich: bool, tracks: tuple[Track, ...] = ()) -> bool:
-        """Before a Host scan: update Immich picks, send audiobook progress, list remotes.
+    def prepare_for_sync(
+        self,
+        *,
+        immich: bool,
+        tracks: tuple[Track, ...] = (),
+        podcasts: PodcastSnapshot | None = None,
+    ) -> bool:
+        """Before a Host scan: update Immich picks, send audiobook and podcast
+        progress, list remotes.
 
         Returns False when there is nothing to do, so Sync can start at once.
         """
@@ -806,7 +845,15 @@ class ConnectedController(QObject):
         config = self._config
         remote = self._make_remote()
         immich = immich and bool(config.immich.picks)
-        if remote is None and not immich:
+        pine = (
+            podcasts
+            if podcasts is not None
+            and podcasts.subscriptions
+            and config.pinepods.sync_progress
+            and config.pinepods.username
+            else None
+        )
+        if remote is None and not immich and pine is None:
             self._remote = None
             return False
         books = (
@@ -847,8 +894,27 @@ class ConnectedController(QObject):
                     sent += orbit_sent
                     notes = (*notes, *orbit_notes)
                 catalog = remote.catalog(job.cancelled, job.signals.progress.emit)
+            pine_marks: tuple[PodcastMark, ...] = ()
+            if pine is not None:
+                try:
+                    pine_sent = self._pinepods_exchange(
+                        self.pinepods(),
+                        pine,
+                        tracks,
+                        config.pinepods.marks,
+                        job,
+                        pull=False,
+                    )
+                except CancelledError:
+                    raise
+                except ConnectedError as error:
+                    notes = (*notes, f"PinePods progress: {error}")
+                else:
+                    sent += pine_sent.sent
+                    notes = (*notes, *pine_sent.failed)
+                    pine_marks = marks_after(pine_sent.plan, pine_sent.results, ())
             return SyncPreparation(
-                tuple(outcomes), catalog, sent, marks, notes, orbit_marks
+                tuple(outcomes), catalog, sent, marks, notes, orbit_marks, pine_marks
             )
 
         def then(value: object) -> None:
@@ -858,6 +924,8 @@ class ConnectedController(QObject):
                     self._save_marks(value.marks)
                 if value.bookorbit_marks:
                     self._save_marks(value.bookorbit_marks, ConnectedSource.BOOKORBIT)
+                if value.pinepods_marks:
+                    self.pinepods_save_marks(value.pinepods_marks)
 
         return self._start("prepare-sync", work, then=then)
 
@@ -1303,6 +1371,159 @@ class ConnectedController(QObject):
                 )
 
         self._start("bookorbit-progress-send", work, then=then)
+
+    # --- PinePods ----------------------------------------------------------------------
+
+    def pinepods(self) -> PinePodsClient:
+        return PinePodsClient(
+            self._config.pinepods.url,
+            self.secret(SecretKey.PINEPODS).get("api_key", ""),
+        )
+
+    def pinepods_connect(self, url: str, api_key: str) -> None:
+        """Check the address and key, then keep the key in the vault."""
+
+        key = api_key.strip() or self.secret(SecretKey.PINEPODS).get("api_key", "")
+        url = url.strip()
+        if not key:
+            self.message.emit(self.tr("Enter a PinePods API key."))
+            return
+
+        def work(job: _Job) -> tuple[str, int]:
+            client = PinePodsClient(url, key)
+            name = client.username()
+            job.signals.progress.emit(self.tr("Listing your PinePods podcasts…"))
+            return name, len(client.podcasts())
+
+        def then(value: object) -> None:
+            name, _count = cast("tuple[str, int]", value)
+            if api_key.strip() and not self.save_secret(
+                SecretKey.PINEPODS, {"api_key": api_key.strip()}
+            ):
+                return
+            self.update_config(
+                replace(
+                    self._config,
+                    pinepods=replace(self._config.pinepods, url=url, username=name),
+                )
+            )
+
+        self._start("pinepods-connect", work, then=then)
+
+    def pinepods_podcasts(self) -> None:
+        """List the PinePods podcasts, for subscribing to them on the iPod."""
+
+        client = self.pinepods()
+
+        def work(job: _Job) -> object:
+            job.signals.progress.emit(self.tr("Listing your PinePods podcasts…"))
+            return client.podcasts()
+
+        self._start("pinepods-podcasts", work)
+
+    def set_pinepods_sync_progress(self, enabled: bool) -> None:
+        self.update_config(
+            replace(
+                self._config,
+                pinepods=replace(self._config.pinepods, sync_progress=enabled),
+            )
+        )
+
+    def pinepods_save_marks(self, marks: tuple[PodcastMark, ...]) -> None:
+        merged = {mark.episode_id: mark for mark in self._config.pinepods.marks}
+        merged.update((mark.episode_id, mark) for mark in marks)
+        self.update_config(
+            replace(
+                self._config,
+                pinepods=replace(
+                    self._config.pinepods,
+                    marks=tuple(merged[k] for k in sorted(merged)),
+                ),
+            )
+        )
+
+    def pinepods_progress_plan(
+        self, podcasts: PodcastSnapshot, tracks: tuple[Track, ...]
+    ) -> None:
+        """Compare iPod podcast episodes with PinePods' listening progress."""
+
+        if not podcasts.subscriptions:
+            self.message.emit(
+                self.tr(
+                    "This iPod has no podcast subscriptions yet. Add your PinePods podcasts first."
+                )
+            )
+            return
+        client = self.pinepods()
+        marks = {mark.episode_id: mark for mark in self._config.pinepods.marks}
+
+        def work(job: _Job) -> PodcastProgressPlan:
+            job.signals.progress.emit(
+                self.tr("Reading listening progress from PinePods…")
+            )
+            return plan_podcast_progress(
+                podcasts, tracks, self._pinepods_episodes(client, podcasts, job), marks
+            )
+
+        self._start("pinepods-progress-plan", work)
+
+    def pinepods_send_progress(self, plan: PodcastProgressPlan) -> None:
+        """Send the iPod's positions; PinePods answers with what it kept."""
+
+        client = self.pinepods()
+
+        def work(job: _Job) -> PinePodsSent:
+            job.signals.progress.emit(
+                self.tr("Sending listening progress to PinePods…")
+            )
+            return PinePodsSent(
+                plan, client.send_progress(plan.pushes) if plan.pushes else {}
+            )
+
+        self._start("pinepods-progress-send", work)
+
+    def _pinepods_episodes(
+        self, client: PinePodsClient, podcasts: PodcastSnapshot, job: _Job
+    ) -> dict[str, tuple[PineEpisode, ...]]:
+        """PinePods' episodes of the shows subscribed on this iPod, by feed."""
+
+        wanted = {feed_key(s.feed_url) for s in podcasts.subscriptions} - {""}
+        shows = [
+            show for show in client.podcasts() if feed_key(show.feed_url) in wanted
+        ]
+        episodes: dict[str, tuple[PineEpisode, ...]] = {}
+        for index, show in enumerate(shows, start=1):
+            if job.cancelled.is_set():
+                raise CancelledError
+            job.signals.progress.emit(
+                f"PinePods: reading {show.title} ({index} of {len(shows)})…"
+            )
+            episodes[feed_key(show.feed_url)] = client.episodes(
+                show.podcast_id, job.cancelled
+            )
+        return episodes
+
+    def _pinepods_exchange(
+        self,
+        client: PinePodsClient,
+        podcasts: PodcastSnapshot,
+        tracks: tuple[Track, ...],
+        marks: tuple[PodcastMark, ...],
+        job: _Job,
+        *,
+        pull: bool,
+    ) -> PinePodsSent:
+        job.signals.progress.emit("PinePods: sending podcast progress…")
+        plan = plan_podcast_progress(
+            podcasts,
+            tracks,
+            self._pinepods_episodes(client, podcasts, job),
+            {mark.episode_id: mark for mark in marks},
+            pull=pull,
+        )
+        return PinePodsSent(
+            plan, client.send_progress(plan.pushes) if plan.pushes else {}
+        )
 
     # --- Memos → Notes -----------------------------------------------------------------
 

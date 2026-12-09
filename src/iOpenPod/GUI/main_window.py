@@ -134,6 +134,7 @@ from iOpenPod.GUI.pages.connected_pages import (
     GrimmoryPage,
     ImmichPage,
     NotesPage,
+    PinePodsPage,
     PlexPage,
 )
 from iOpenPod.GUI.pages.device_summary import DeviceSummaryPage
@@ -639,6 +640,12 @@ class MainWindow(QMainWindow):
         self._bookorbit_page = BookOrbitPage(
             self._connected, context.library_workspace, self._pages
         )
+        self._pinepods_page = PinePodsPage(
+            self._connected,
+            context.library_workspace,
+            context.podcast_controller,
+            self._pages,
+        )
         self._notes_page = NotesPage(self._connected, self._pages)
         self._calendars_page = CalendarsPage(self._connected, self._pages)
         self._contacts_page = ContactsPage(self._connected, self._pages)
@@ -671,6 +678,7 @@ class MainWindow(QMainWindow):
             PageId.IMMICH: self._immich_page,
             PageId.GRIMMORY: self._grimmory_page,
             PageId.BOOKORBIT: self._bookorbit_page,
+            PageId.PINEPODS: self._pinepods_page,
             PageId.NOTES: self._notes_page,
             PageId.CALENDARS: self._calendars_page,
             PageId.CONTACTS: self._contacts_page,
@@ -720,6 +728,7 @@ class MainWindow(QMainWindow):
             self._immich_page,
             self._grimmory_page,
             self._bookorbit_page,
+            self._pinepods_page,
             self._notes_page,
             self._calendars_page,
             self._contacts_page,
@@ -2182,7 +2191,14 @@ class MainWindow(QMainWindow):
             else ()
         )
         self._remote_catalog = None
-        if not self._connected.prepare_for_sync(immich=immich, tracks=tracks):
+        podcasts = (
+            self._context.podcast_controller.snapshot
+            if self._context.device_controller.active_ipod is not None
+            else None
+        )
+        if not self._connected.prepare_for_sync(
+            immich=immich, tracks=tracks, podcasts=podcasts
+        ):
             self._start_host_sync(folders)
             return True
         self._pending_sync_folders = folders
@@ -2323,6 +2339,7 @@ class MainWindow(QMainWindow):
                 PageId.IMMICH,
                 PageId.GRIMMORY,
                 PageId.BOOKORBIT,
+                PageId.PINEPODS,
                 PageId.NOTES,
                 PageId.CALENDARS,
                 PageId.CONTACTS,

@@ -345,3 +345,4 @@ What becomes easier, harder, required, or prohibited?
 - [ADR-0904: Optional Lyrics in the iPod Database](0904-optional-lyrics-in-the-ipod-database.md) (this fork)
 - [ADR-0905: Subscribe to Calendar Links from the Calendar Page](0905-subscribe-to-calendar-links-from-the-calendar-page.md) (this fork)
 - [ADR-0906: BookOrbit Audiobooks and Listening Progress](0906-bookorbit-audiobooks-and-listening-progress.md) (this fork)
+- [ADR-0907: PinePods Podcast Subscriptions and Listening Progress](0907-pinepods-podcast-subscriptions-and-progress.md) (this fork)
