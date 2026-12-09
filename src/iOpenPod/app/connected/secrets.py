@@ -1,7 +1,7 @@
 """Connected Source secrets live in the native OS vault, never in preferences.
 
 Plex tokens, Immich API keys, Memos access tokens, Grimmory sign-in tokens, BookOrbit
-API keys and private calendar subscription links can each grant access to a person's
+and PinePods API keys and private calendar subscription links can each grant access to a person's
 data, so
 they are kept beside the Scrobbling credentials in the platform keyring.
 """
@@ -34,6 +34,7 @@ class SecretKey(StrEnum):
     IMMICH = "immich"
     GRIMMORY = "grimmory"
     BOOKORBIT = "bookorbit"
+    PINEPODS = "pinepods"
     MEMOS = "memos"
     CALENDARS = "calendars"
 

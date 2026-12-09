@@ -20,6 +20,7 @@ in one **Sync with Host**, with nothing exported by hand.
 * [Plex: music, playlists, movies and TV](#plex-music-playlists-movies-and-tv)
 * [Grimmory: audiobooks and listening progress](#grimmory-audiobooks-and-listening-progress)
 * [BookOrbit: audiobooks and listening progress](#bookorbit-audiobooks-and-listening-progress)
+* [PinePods: podcasts and listening progress](#pinepods-podcasts-and-listening-progress)
 * [Immich: photos](#immich-photos)
 * [Notes, calendars and contacts](#notes-calendars-and-contacts)
 * [Downloads and the media cache](#downloads-and-the-media-cache)
@@ -36,6 +37,7 @@ in one **Sync with Host**, with nothing exported by hand.
 | [Plex](https://www.plex.tv/) | Music, playlists, movies, TV shows and music videos; plays and star ratings go back to Plex | Connected → Plex |
 | [Grimmory](https://github.com/grimmory-tools/grimmory) | Audiobooks, with listening progress kept in step both ways | Connected → Grimmory |
 | [BookOrbit](https://github.com/bookorbit/bookorbit) | Audiobooks, with listening progress kept in step both ways | Connected → BookOrbit |
+| [PinePods](https://github.com/madeofpendletonwool/PinePods) | Your podcast subscriptions, with listening progress kept in step both ways | Connected → PinePods |
 | [Immich](https://immich.app/) | Photos from Favorites, albums, people or single photos | Connected → Immich |
 | [Memos](https://usememos.com/) | Notes from the tags you choose, in Extras → Notes | Connected → Notes |
 | Calendars | `.ics` files and subscription links, in Extras → Calendars | Connected → Calendars |
@@ -153,6 +155,24 @@ Whichever side you listened on most recently wins.
 
 Built against BookOrbit's playback-state API as of November 2026 (its 3.x
 releases); older servers without it aren't supported.
+
+## PinePods: podcasts and listening progress
+
+In PinePods, create an API key (**Settings → API Keys**), then enter your PinePods
+address and the key on **Connected → PinePods**. The key is kept in your system
+keychain.
+
+**Add PinePods Podcasts to This iPod** subscribes the iPod to every PinePods
+podcast it doesn't have yet. From then on they're ordinary iPod podcasts: episodes
+download from each podcast's feed during Sync, with the episode count and clearing
+rules from the **Podcasts** page. YouTube channels, and feeds that need a login,
+are skipped (feeds with a login can be added on the Podcasts page).
+
+Listening progress is matched episode by episode. Before each Sync, where you
+stopped and what you finished on the iPod goes to PinePods. **Sync Progress Now**
+also brings where you stopped in PinePods onto the iPod, and counts episodes you
+finished there as heard, so Sync can clear them and won't download them again.
+PinePods keeps whichever listen happened last.
 
 ## Immich: photos
 
@@ -314,6 +334,6 @@ WebAssembly implementation, [dotm5](https://github.com/dotm5/Genius-Mix-Research
 for Genius research, and [Olsro](https://github.com/Olsro/ipodclickwheelgamespreservationproject)
 for preserving iPod click wheel games.
 
-Plex, Grimmory, BookOrbit, Immich and Memos are independent projects; this fork isn't
+Plex, Grimmory, BookOrbit, PinePods, Immich and Memos are independent projects; this fork isn't
 affiliated with or endorsed by them. Independent software, not affiliated with or
 endorsed by Apple Inc. iPod and iTunes are trademarks of Apple Inc.

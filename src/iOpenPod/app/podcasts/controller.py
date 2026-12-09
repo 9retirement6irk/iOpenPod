@@ -29,6 +29,7 @@ from iOpenPod.app.podcasts.feed_client import (
     PodcastFeedClient,
     PodcastFeedError,
 )
+from iOpenPod.app.podcasts.identity import normalize_feed_url
 from iOpenPod.app.podcasts.models import (
     PodcastIssue,
     PodcastIssueCode,
@@ -57,6 +58,7 @@ class PodcastOperation(StrEnum):
     LOAD = "load"
     SEARCH = "search"
     SUBSCRIBE = "subscribe"
+    SUBSCRIBE_MANY = "subscribe-many"
     REFRESH = "refresh"
     UNSUBSCRIBE = "unsubscribe"
     LISTENED = "listened"
@@ -74,6 +76,9 @@ class PodcastOperationFailure:
 @dataclass(frozen=True, slots=True)
 class _StateResult:
     value: LoadedPodcastState
+    # Several feeds at once: how many were added, and why others weren't.
+    added: int = 0
+    notes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,6 +127,8 @@ class PodcastController(QObject):
     syncRequested = Signal(object)
     operationSucceeded = Signal(object)
     loginChanged = Signal()
+    # (feeds added, tuple of notes about feeds that weren't)
+    feedsSubscribed = Signal(int, object)
 
     def __init__(
         self,
@@ -354,6 +361,80 @@ class PodcastController(QObject):
             )
 
         self._begin_device_write(PodcastOperation.SUBSCRIBE, action)
+
+    def subscribe_feeds(self, feed_urls: Iterable[str]) -> None:
+        """Subscribe to several public feeds in one iPod write.
+
+        Feeds already subscribed are skipped; a feed that can't be fetched is
+        reported in ``feedsSubscribed`` and doesn't stop the others.
+        """
+
+        source = self._require_editable_source()
+        if source is None:
+            return
+        loaded = self._loaded
+
+        def same_show(url: str) -> str:
+            # Feeds move between http and https without becoming another show.
+            normalized = normalize_feed_url(url)
+            return normalized.split("://", 1)[-1] if normalized else ""
+
+        known = {
+            same_show(subscription.feed_url)
+            for subscription in loaded.snapshot.subscriptions
+        }
+        wanted: list[str] = []
+        notes: list[str] = []
+        for value in feed_urls:
+            try:
+                entered = parse_feed_input(value)
+            except PodcastFeedError as error:
+                notes.append(f"{value}: {error}")
+                continue
+            if entered.credentials is not None:
+                notes.append(
+                    f"{entered.url}: needs a login; subscribe to it on the Podcasts page."
+                )
+                continue
+            normalized = same_show(entered.url)
+            if normalized and normalized not in known:
+                known.add(normalized)
+                wanted.append(entered.url)
+        if not wanted:
+            self.feedsSubscribed.emit(0, tuple(notes))
+            return
+        defaults = (
+            read_default_podcast_sync_settings(self._settings)
+            if self._settings is not None
+            else PodcastSyncSettings()
+        )
+
+        def action() -> _StateResult:
+            snapshot = loaded.snapshot
+            added = 0
+            problems = list(notes)
+            for url in wanted:
+                try:
+                    fetched = self._feeds.fetch(url)
+                except PodcastFeedError as error:
+                    problems.append(f"{url}: {error}")
+                    continue
+                snapshot = merge_fetched_subscription(
+                    snapshot,
+                    replace(fetched, sync_settings=defaults),
+                    source=SubscriptionSource.USER,
+                )
+                added += 1
+            saved = (
+                self._coordinator.save_podcast_state(
+                    source, replace(loaded, snapshot=snapshot)
+                )
+                if added
+                else loaded
+            )
+            return _StateResult(saved, added, tuple(problems))
+
+        self._begin_device_write(PodcastOperation.SUBSCRIBE_MANY, action)
 
     def set_login(
         self,
@@ -655,6 +736,10 @@ class PodcastController(QObject):
                 self.searchFinished.emit(result.value)
             if resolved in (PodcastOperation.SUBSCRIBE, PodcastOperation.LOGIN):
                 self.loginChanged.emit()
+            if resolved is PodcastOperation.SUBSCRIBE_MANY and isinstance(
+                result, _StateResult
+            ):
+                self.feedsSubscribed.emit(result.added, result.notes)
             self.operationSucceeded.emit(resolved)
         finally:
             if owns_device_reservation:

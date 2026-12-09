@@ -36,6 +36,7 @@ class PageId(StrEnum):
     IMMICH = "immich"
     GRIMMORY = "grimmory"
     BOOKORBIT = "bookorbit"
+    PINEPODS = "pinepods"
     NOTES = "notes"
     CALENDARS = "calendars"
     CONTACTS = "contacts"
@@ -132,6 +133,7 @@ _PAGE_LABEL_SOURCES = cast(
         PageId.IMMICH: QT_TRANSLATE_NOOP("Navigation", "Immich"),
         PageId.GRIMMORY: QT_TRANSLATE_NOOP("Navigation", "Grimmory"),
         PageId.BOOKORBIT: QT_TRANSLATE_NOOP("Navigation", "BookOrbit"),
+        PageId.PINEPODS: QT_TRANSLATE_NOOP("Navigation", "PinePods"),
         PageId.NOTES: QT_TRANSLATE_NOOP("Navigation", "Notes"),
         PageId.CALENDARS: QT_TRANSLATE_NOOP("Navigation", "Calendars"),
         PageId.CONTACTS: QT_TRANSLATE_NOOP("Navigation", "Contacts"),

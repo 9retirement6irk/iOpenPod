@@ -1,5 +1,5 @@
-"""Connected Source pages: Plex, Immich, Grimmory and BookOrbit audiobooks, Memos notes,
-calendars."""
+"""Connected Source pages: Plex, Immich, Grimmory and BookOrbit audiobooks, PinePods
+podcasts, Memos notes, calendars."""
 
 from __future__ import annotations
 
@@ -66,6 +66,11 @@ if TYPE_CHECKING:
         ImmichPhoto,
     )
     from iOpenPod.app.connected.memos import MemosSummary
+    from iOpenPod.app.connected.pinepods import (
+        PinePodcast,
+        PodcastProgressPlan,
+        ProgressPull,
+    )
     from iOpenPod.app.connected.plex import (
         PlexClient,
         PlexSection,
@@ -73,8 +78,9 @@ if TYPE_CHECKING:
         PlexServerChoice,
     )
     from iOpenPod.app.connected.plex_ratings import RatingPlan
-    from iOpenPod.app.connected_controller import ConnectedController
+    from iOpenPod.app.connected_controller import ConnectedController, PinePodsSent
     from iOpenPod.app.library_workspace import LibraryWorkspace
+    from iOpenPod.app.podcasts.controller import PodcastController
     from iOpenPod.app.scrobbling.controller import ScrobbleController
 
 _ROLE = Qt.ItemDataRole.UserRole
@@ -1399,6 +1405,305 @@ class BookOrbitPage(_ConnectedPage):
         self.controller.bookorbit_send_progress(plan, pulled=pulled)
 
 
+# --- PinePods podcasts ---------------------------------------------------------------------
+
+
+class PinePodsPage(_ConnectedPage):
+    def __init__(
+        self,
+        controller: ConnectedController,
+        workspace: LibraryWorkspace,
+        podcasts: PodcastController,
+        parent: QWidget | None = None,
+    ) -> None:
+        self._workspace = workspace
+        self._podcasts = podcasts
+        super().__init__(controller, "PinePods", parent)
+        self.setObjectName("pinepodsPage")
+        self._header.set_title(self.tr("PinePods Podcasts"))
+        config = controller.config.pinepods
+        account = QGroupBox(self.tr("Server"), self)
+        self._url = QLineEdit(config.url, account)
+        self._url.setObjectName("pinepodsAddress")
+        self._url.setPlaceholderText("http://192.168.1.10:8040")
+        self._key = QLineEdit(account)
+        self._key.setObjectName("pinepodsKey")
+        self._key.setEchoMode(QLineEdit.EchoMode.Password)
+        self._key.returnPressed.connect(self._connect_server)
+        self._connect = _button(self.tr("Connect"), account, ActionButtonKind.PRIMARY)
+        self._connect.setObjectName("pinepodsConnect")
+        self._connect.clicked.connect(self._connect_server)
+        self._disconnect = _button(
+            self.tr("Disconnect"), account, ActionButtonKind.QUIET
+        )
+        self._disconnect.clicked.connect(self._forget)
+        self._account = QLabel(account)
+        form = QFormLayout(account)
+        form.addRow(self.tr("Address"), self._url)
+        form.addRow(self.tr("API key"), self._key)
+        form.addRow(
+            "",
+            _description(
+                self.tr(
+                    "Create a key in PinePods → Settings → API Keys. The key is kept in your system keychain."
+                ),
+                account,
+            ),
+        )
+        form.addRow("", _row(self._connect, self._disconnect, self._account))
+
+        shows = QGroupBox(self.tr("Podcasts"), self)
+        self._subscribe = _button(self.tr("Add PinePods Podcasts to This iPod"), shows)
+        self._subscribe.setObjectName("pinepodsSubscribe")
+        self._subscribe.clicked.connect(self._list_podcasts)
+        shows_layout = QVBoxLayout(shows)
+        shows_layout.addWidget(
+            _description(
+                self.tr(
+                    "Subscribes this iPod to every PinePods podcast it doesn't have yet. Episodes then download from each podcast's feed during Sync, as set on the Podcasts page (how many episodes, and clearing ones you've heard). YouTube channels and podcasts that need a login are skipped."
+                ),
+                shows,
+            )
+        )
+        shows_layout.addLayout(_row(self._subscribe))
+
+        progress = QGroupBox(self.tr("Listening progress"), self)
+        self._exchange = _button(self.tr("Sync Progress Now"), progress)
+        self._exchange.setObjectName("pinepodsSyncProgress")
+        self._exchange.clicked.connect(self._plan_progress)
+        self._auto = QCheckBox(
+            self.tr("Send iPod podcast progress to PinePods before each Sync"),
+            progress,
+        )
+        self._auto.setChecked(config.sync_progress)
+        self._auto.toggled.connect(controller.set_pinepods_sync_progress)
+        progress_layout = QVBoxLayout(progress)
+        progress_layout.addWidget(
+            _description(
+                self.tr(
+                    "Episodes are matched by podcast and episode. Where you stopped and what you finished on the iPod goes to PinePods; Sync Progress Now also brings where you stopped in PinePods onto the iPod, and counts episodes you finished there as heard, so Sync can clear them. The most recent listen wins."
+                ),
+                progress,
+            )
+        )
+        progress_layout.addWidget(self._auto)
+        progress_layout.addLayout(_row(self._exchange))
+        self.body.addWidget(account)
+        self.body.addWidget(shows)
+        self.body.addWidget(progress)
+        podcasts.feedsSubscribed.connect(self._subscribed)
+        podcasts.changed.connect(self.refresh)
+        self.refresh()
+
+    def refresh(self) -> None:
+        if not hasattr(self, "_exchange"):
+            return
+        busy = self.controller.busy
+        config = self.controller.config.pinepods
+        connected = bool(config.username)
+        self._connect.setEnabled(not busy)
+        self._connect.setText(self.tr("Reconnect") if connected else self.tr("Connect"))
+        self._disconnect.setVisible(connected)
+        self._account.setText(
+            self.tr("Connected as {name}").format(name=config.username)
+            if connected
+            else ""
+        )
+        ready = not busy and connected and self._podcasts.can_edit
+        self._subscribe.setEnabled(ready)
+        self._exchange.setEnabled(ready)
+
+    def _connect_server(self) -> None:
+        if self.controller.busy:
+            return
+        self.start("pinepods-connect")
+        self.say(self.tr("Connecting to PinePods…"))
+        self.controller.pinepods_connect(self._url.text(), self._key.text())
+        self._key.clear()
+
+    def _forget(self) -> None:
+        self.controller.forget(SecretKey.PINEPODS)
+        self.say(self.tr("Disconnected from PinePods."))
+
+    def _list_podcasts(self) -> None:
+        if self.controller.busy:
+            return
+        self.start("pinepods-podcasts")
+        self.controller.pinepods_podcasts()
+
+    def _plan_progress(self) -> None:
+        if self.controller.busy:
+            return
+        self.start("pinepods-progress-plan")
+        self.controller.pinepods_progress_plan(
+            self._podcasts.snapshot, self._workspace.tracks
+        )
+
+    def handle(self, operation: str, value: object) -> None:
+        if operation == "pinepods-connect":
+            _name, count = cast("tuple[str, int]", value)
+            self.say(
+                self.tr(
+                    "Connected. PinePods has {count} podcasts; choose Add PinePods Podcasts to subscribe this iPod to them."
+                ).format(count=count)
+            )
+        elif operation == "pinepods-podcasts":
+            self._add_podcasts(cast("tuple[PinePodcast, ...]", value))
+        elif operation == "pinepods-progress-plan":
+            self._review_progress(cast("PodcastProgressPlan", value))
+        elif operation == "pinepods-progress-send":
+            self._apply_progress(cast("PinePodsSent", value))
+
+    def _add_podcasts(self, shows: tuple[PinePodcast, ...]) -> None:
+        feeds = [show.feed_url for show in shows if not show.youtube]
+        skipped = len(shows) - len(feeds)
+        self._skipped_youtube = skipped
+        if not feeds:
+            self.say(self.tr("PinePods has no podcast feeds to add."))
+            return
+        self.say(
+            self.tr("Subscribing this iPod to {count} PinePods podcasts…").format(
+                count=len(feeds)
+            )
+        )
+        self._podcasts.subscribe_feeds(feeds)
+
+    def _subscribed(self, added: int, notes: object) -> None:
+        problems = [str(note) for note in cast("tuple[object, ...]", notes)]
+        lines = [
+            self.tr(
+                "Added {count} podcasts. Their episodes download at the next Sync."
+            ).format(count=added)
+            if added
+            else self.tr("This iPod already has all your PinePods podcasts.")
+        ]
+        skipped = getattr(self, "_skipped_youtube", 0)
+        if skipped:
+            lines.append(
+                self.tr("{count} YouTube channels were skipped.").format(count=skipped)
+            )
+        if problems:
+            lines.append(
+                self.tr("{count} couldn't be added:").format(count=len(problems))
+            )
+            lines.extend(problems[:5])
+        self.say("\n".join(lines))
+
+    def _review_progress(self, plan: PodcastProgressPlan) -> None:
+        if not plan.pushes and not plan.pulls and not plan.listened:
+            self.say(
+                self.tr(
+                    "Listening progress already matches for {count} episodes."
+                ).format(count=plan.unchanged)
+            )
+            if plan.marks:
+                self.controller.pinepods_save_marks(plan.marks)
+            return
+        lines = (
+            [
+                self.tr("{title}: iPod {position} → PinePods").format(
+                    title=push.title,
+                    position=self.tr("finished")
+                    if push.finished
+                    else _clock(push.position_s * 1000),
+                )
+                for push in plan.pushes
+            ]
+            + [
+                self.tr("{title}: PinePods {position} → iPod").format(
+                    title=pull.title,
+                    position=self.tr("finished")
+                    if pull.completed
+                    else _clock(pull.position_s * 1000),
+                )
+                for pull in plan.pulls
+            ]
+            + [
+                self.tr("{title}: finished in PinePods").format(title=mark.title)
+                for mark in plan.listened
+            ]
+        )
+        box = QMessageBox(self)
+        box.setWindowTitle(self.tr("Sync listening progress?"))
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setText(
+            self.tr(
+                "{pinepods} episodes get a new position in PinePods, {ipod} get a new bookmark on the iPod, and {heard} are counted as heard."
+            ).format(
+                pinepods=len(plan.pushes),
+                ipod=len(plan.pulls),
+                heard=len(plan.listened),
+            )
+        )
+        details = "\n".join(lines[:12]) + ("\n…" if len(lines) > 12 else "")
+        if plan.pulls:
+            details += "\n\n" + self.tr(
+                "iPod bookmarks are applied as Library changes; choose Review Changes in the sidebar to save them to the iPod."
+            )
+        box.setInformativeText(details)
+        box.setStandardButtons(
+            QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel
+        )
+        if box.exec() != QMessageBox.StandardButton.Ok:
+            self.say(self.tr("Listening progress was left as it is."))
+            return
+        self.start("pinepods-progress-send")
+        self.controller.pinepods_send_progress(plan)
+
+    def _apply_progress(self, sent: PinePodsSent) -> None:
+        from iOpenPod.app.connected.pinepods import marks_after, pull_for_result
+
+        plan = sent.plan
+        tracks = {track.track_id: track for track in self._workspace.tracks}
+        pulls: list[ProgressPull] = list(plan.pulls)
+        for push in plan.pushes:
+            result = sent.results.get(push.episode_id)
+            if result is not None:
+                late = pull_for_result(push, result, tracks.get(push.track_id))
+                if late is not None:
+                    pulls.append(late)
+        applied: list[ProgressPull] = []
+        if pulls:
+            from iOpenPod.app.library_workspace import TrackUpdate
+
+            try:
+                self._workspace.apply_track_edits(
+                    tuple(
+                        TrackUpdate(
+                            pull.track_id,
+                            tuple(
+                                TrackFieldEdit(field, value)
+                                for field, value in pull.edits
+                            ),
+                        )
+                        for pull in pulls
+                    ),
+                    self._workspace.edit_revision,
+                )
+                applied = pulls
+            except ValueError as error:
+                self.say(str(error))
+        if plan.listened and self._podcasts.can_edit:
+            self._podcasts.mark_listened_selection(
+                ((mark.subscription_id, mark.episode_id) for mark in plan.listened),
+                True,
+            )
+        self.controller.pinepods_save_marks(marks_after(plan, sent.results, applied))
+        lines = [
+            self.tr(
+                "Sent {sent} positions to PinePods, moved {pulled} iPod bookmarks and counted {heard} episodes as heard."
+            ).format(sent=sent.sent, pulled=len(applied), heard=len(plan.listened))
+        ]
+        if applied:
+            lines.append(
+                self.tr(
+                    "Choose Review Changes in the sidebar to save the bookmarks to the iPod."
+                )
+            )
+        lines.extend(sent.failed[:5])
+        self.say("\n".join(lines))
+
+
 # --- Memos → Notes -----------------------------------------------------------------------
 
 
@@ -1821,5 +2126,6 @@ __all__ = [
     "GrimmoryPage",
     "ImmichPage",
     "NotesPage",
+    "PinePodsPage",
     "PlexPage",
 ]

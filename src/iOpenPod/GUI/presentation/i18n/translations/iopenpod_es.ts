@@ -2788,6 +2788,26 @@ El calendario es de solo lectura porque no se ha podido confirmar la compatibili
         <translation>Leyendo el progreso de escucha de BookOrbit…</translation>
     </message>
     <message>
+        <source>Enter a PinePods API key.</source>
+        <translation>Introduce una clave de API de PinePods.</translation>
+    </message>
+    <message>
+        <source>Listing your PinePods podcasts…</source>
+        <translation>Listando tus podcasts de PinePods…</translation>
+    </message>
+    <message>
+        <source>This iPod has no podcast subscriptions yet. Add your PinePods podcasts first.</source>
+        <translation>Este iPod aún no tiene suscripciones a podcasts. Añade primero tus podcasts de PinePods.</translation>
+    </message>
+    <message>
+        <source>Reading listening progress from PinePods…</source>
+        <translation>Leyendo el progreso de escucha de PinePods…</translation>
+    </message>
+    <message>
+        <source>Sending listening progress to PinePods…</source>
+        <translation>Enviando el progreso de escucha a PinePods…</translation>
+    </message>
+    <message>
         <source>That calendar link is already added.</source>
         <translation>Ese enlace de calendario ya está añadido.</translation>
     </message>
@@ -6387,6 +6407,10 @@ El calendario es de solo lectura porque no se ha podido confirmar la compatibili
         <translation>BookOrbit</translation>
     </message>
     <message>
+        <source>PinePods</source>
+        <translation>PinePods</translation>
+    </message>
+    <message>
         <source>Notes</source>
         <translation>Notas</translation>
     </message>
@@ -7386,6 +7410,153 @@ Elige Descargar e instalar para descargar Python, las bibliotecas de análisis y
     <message>
         <source>This iPod has no Photos.</source>
         <translation>Este iPod no tiene fotos.</translation>
+    </message>
+</context>
+<context>
+    <name>PinePodsPage</name>
+    <message>
+        <source>PinePods Podcasts</source>
+        <translation>Podcasts de PinePods</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Servidor</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Conectar</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Desconectar</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Dirección</translation>
+    </message>
+    <message>
+        <source>API key</source>
+        <translation>Clave de API</translation>
+    </message>
+    <message>
+        <source>Create a key in PinePods → Settings → API Keys. The key is kept in your system keychain.</source>
+        <translation>Crea una clave en PinePods → Ajustes → Claves de API. La clave se guarda en el llavero del sistema.</translation>
+    </message>
+    <message>
+        <source>Podcasts</source>
+        <translation>Pódcast</translation>
+    </message>
+    <message>
+        <source>Add PinePods Podcasts to This iPod</source>
+        <translation>Añadir los podcasts de PinePods a este iPod</translation>
+    </message>
+    <message>
+        <source>Subscribes this iPod to every PinePods podcast it doesn&apos;t have yet. Episodes then download from each podcast&apos;s feed during Sync, as set on the Podcasts page (how many episodes, and clearing ones you&apos;ve heard). YouTube channels and podcasts that need a login are skipped.</source>
+        <translation>Suscribe este iPod a cada podcast de PinePods que aún no tenga. Después, los episodios se descargan del feed de cada podcast durante la sincronización, según lo configurado en la página Podcasts (cuántos episodios y si se quitan los escuchados). Se omiten los canales de YouTube y los podcasts que requieren inicio de sesión.</translation>
+    </message>
+    <message>
+        <source>Listening progress</source>
+        <translation>Progreso de escucha</translation>
+    </message>
+    <message>
+        <source>Sync Progress Now</source>
+        <translation>Sincronizar progreso ahora</translation>
+    </message>
+    <message>
+        <source>Send iPod podcast progress to PinePods before each Sync</source>
+        <translation>Enviar el progreso de podcasts del iPod a PinePods antes de cada sincronización</translation>
+    </message>
+    <message>
+        <source>Episodes are matched by podcast and episode. Where you stopped and what you finished on the iPod goes to PinePods; Sync Progress Now also brings where you stopped in PinePods onto the iPod, and counts episodes you finished there as heard, so Sync can clear them. The most recent listen wins.</source>
+        <translation>Los episodios se emparejan por podcast y episodio. Dónde te quedaste y lo que terminaste en el iPod va a PinePods; «Sincronizar progreso ahora» además trae al iPod dónde te quedaste en PinePods y cuenta como escuchados los episodios que terminaste allí, para que la sincronización pueda quitarlos. Gana la escucha más reciente.</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Volver a conectar</translation>
+    </message>
+    <message>
+        <source>Connected as {name}</source>
+        <translation>Conectado como {name}</translation>
+    </message>
+    <message>
+        <source>Connecting to PinePods…</source>
+        <translation>Conectando con PinePods…</translation>
+    </message>
+    <message>
+        <source>Disconnected from PinePods.</source>
+        <translation>Desconectado de PinePods.</translation>
+    </message>
+    <message>
+        <source>Connected. PinePods has {count} podcasts; choose Add PinePods Podcasts to subscribe this iPod to them.</source>
+        <translation>Conectado. PinePods tiene {count} podcasts; elige «Añadir los podcasts de PinePods» para suscribir este iPod a ellos.</translation>
+    </message>
+    <message>
+        <source>PinePods has no podcast feeds to add.</source>
+        <translation>PinePods no tiene feeds de podcasts que añadir.</translation>
+    </message>
+    <message>
+        <source>Subscribing this iPod to {count} PinePods podcasts…</source>
+        <translation>Suscribiendo este iPod a {count} podcasts de PinePods…</translation>
+    </message>
+    <message>
+        <source>Added {count} podcasts. Their episodes download at the next Sync.</source>
+        <translation>Se añadieron {count} podcasts. Sus episodios se descargan en la próxima sincronización.</translation>
+    </message>
+    <message>
+        <source>This iPod already has all your PinePods podcasts.</source>
+        <translation>Este iPod ya tiene todos tus podcasts de PinePods.</translation>
+    </message>
+    <message>
+        <source>{count} YouTube channels were skipped.</source>
+        <translation>Se omitieron {count} canales de YouTube.</translation>
+    </message>
+    <message>
+        <source>{count} couldn&apos;t be added:</source>
+        <translation>No se pudieron añadir {count}:</translation>
+    </message>
+    <message>
+        <source>Listening progress already matches for {count} episodes.</source>
+        <translation>El progreso de escucha ya coincide en {count} episodios.</translation>
+    </message>
+    <message>
+        <source>{title}: iPod {position} → PinePods</source>
+        <translation>{title}: iPod {position} → PinePods</translation>
+    </message>
+    <message>
+        <source>finished</source>
+        <translation>terminado</translation>
+    </message>
+    <message>
+        <source>{title}: PinePods {position} → iPod</source>
+        <translation>{title}: PinePods {position} → iPod</translation>
+    </message>
+    <message>
+        <source>{title}: finished in PinePods</source>
+        <translation>{title}: terminado en PinePods</translation>
+    </message>
+    <message>
+        <source>Sync listening progress?</source>
+        <translation>¿Sincronizar el progreso de escucha?</translation>
+    </message>
+    <message>
+        <source>{pinepods} episodes get a new position in PinePods, {ipod} get a new bookmark on the iPod, and {heard} are counted as heard.</source>
+        <translation>{pinepods} episodios reciben una nueva posición en PinePods, {ipod} un nuevo marcador en el iPod y {heard} se cuentan como escuchados.</translation>
+    </message>
+    <message>
+        <source>iPod bookmarks are applied as Library changes; choose Review Changes in the sidebar to save them to the iPod.</source>
+        <translation>Los marcadores del iPod se aplican como cambios en la biblioteca; elige «Revisar cambios» en la barra lateral para guardarlos en el iPod.</translation>
+    </message>
+    <message>
+        <source>Listening progress was left as it is.</source>
+        <translation>El progreso de escucha se dejó como estaba.</translation>
+    </message>
+    <message>
+        <source>Sent {sent} positions to PinePods, moved {pulled} iPod bookmarks and counted {heard} episodes as heard.</source>
+        <translation>Se enviaron {sent} posiciones a PinePods, se movieron {pulled} marcadores del iPod y se contaron {heard} episodios como escuchados.</translation>
+    </message>
+    <message>
+        <source>Choose Review Changes in the sidebar to save the bookmarks to the iPod.</source>
+        <translation>Elige «Revisar cambios» en la barra lateral para guardar los marcadores en el iPod.</translation>
     </message>
 </context>
 <context>
