@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from urllib.parse import unquote, urlsplit
 
-from storage._filesystem import is_link_or_reparse
+from storage._filesystem import canonical_host_path, is_link_or_reparse
 from storage._host_read import bounded_host_reader
 from storage.errors import (
     ConcurrentModificationError,
@@ -225,6 +225,8 @@ class LocalHostFile:
             source_spelling = source_spelling.replace("\\", "/")
         validate_host_path_spelling(source_spelling, allow_network=True)
         _check_host_drive(source, allow_network=True)
+        # Administrator-owned system links (/home on Fedora Atomic) are trusted.
+        source = canonical_host_path(source)
         for parent in reversed(source.parents):
             metadata = parent.lstat()
             if is_link_or_reparse(metadata) or not stat.S_ISDIR(metadata.st_mode):
@@ -444,6 +446,8 @@ def open_local_file(path: Path, *, buffering: int = -1) -> Generator[BinaryIO]:
         with _open_windows_file(path, buffering=buffering) as source:
             yield source
         return
+    # Administrator-owned system links are spelled through before the walk.
+    path = canonical_host_path(path)
     # Pin every directory; O_NOFOLLOW applies to each component, not just the leaf.
     directory_flag = cast("int", vars(os)["O_DIRECTORY"])
     no_follow = cast("int", vars(os)["O_NOFOLLOW"])

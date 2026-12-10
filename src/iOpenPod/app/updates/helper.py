@@ -218,7 +218,7 @@ def recover(directory: Path, public_keys: tuple[str, ...]) -> None:
 
 
 def launch_managed(root: Path, arguments: list[str]) -> int:
-    require_plain_path(root)
+    root = require_plain_path(root)
     with HostInstallationLease(root):
         value = read_json((root / "current.json").read_bytes())
         version = text_field(value, "version")

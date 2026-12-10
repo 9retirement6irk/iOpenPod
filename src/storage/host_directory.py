@@ -12,7 +12,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from storage._filesystem import is_link_or_reparse
+from storage._filesystem import canonical_host_path, is_link_or_reparse
 from storage.errors import (
     ConcurrentModificationError,
     StorageError,
@@ -67,6 +67,8 @@ class LocalHostDirectory:
             os.fspath(source).replace("\\", "/"), allow_network=True
         )
         _check_host_drive(source, allow_network=True)
+        # Administrator-owned system links (/home on Fedora Atomic) are trusted.
+        source = canonical_host_path(source)
         for parent in reversed(source.parents):
             _require_directory(parent.lstat())
         metadata = source.lstat()
@@ -317,6 +319,8 @@ def pin_host_directory(
         with _pin_windows_directory(path):
             yield path
         return
+    # Administrator-owned system links are spelled through before the walk.
+    path = canonical_host_path(path)
     # Enumerate the pinned descriptor, not a path that could be renamed or swapped.
     directory_flag = cast("int", vars(os)["O_DIRECTORY"])
     no_follow = cast("int", vars(os)["O_NOFOLLOW"])
