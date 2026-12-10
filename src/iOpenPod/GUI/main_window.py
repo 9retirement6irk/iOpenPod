@@ -307,11 +307,7 @@ class MainWindow(QMainWindow):
         )
         self._portable.watch(self._connected.changed)
         self._portable.watch(self._scrobbling.changed)
-        self._portable.message.connect(
-            lambda text: self._context.status.show(
-                "connected.portable", text, timeout_ms=15_000
-            )
-        )
+        self._portable.message.connect(self._portable_message)
         self._connected.result.connect(self._connected_result)
         self._connected.message.connect(self._connected_message)
         self._connected.progress.connect(self._connected_progress)
@@ -2320,6 +2316,9 @@ class MainWindow(QMainWindow):
             else:
                 self._context.status.clear("connected.refresh")
             self._start_host_sync(folders)
+
+    def _portable_message(self, text: str) -> None:
+        self._context.status.show("connected.portable", text, timeout_ms=15_000)
 
     def _connected_message(self, text: str) -> None:
         if self._stars_pending:
