@@ -33,6 +33,10 @@ from iOpenPod.app.connected.config import (
     PlexVideoSection,
     PlexVideoUse,
     PodcastMark,
+    decode_config,
+    encode_config,
+    portable_config,
+    with_local_settings,
 )
 from iOpenPod.app.connected.grimmory import (
     GrimmoryClient,
@@ -394,6 +398,53 @@ class ConnectedController(QObject):
                 )
             )
         self.changed.emit()
+
+    # --- settings that travel with the iPod (ADR-0909) --------------------------------
+
+    def portable_export(self) -> object:
+        """This computer's travelling Connected choices and every source's secrets."""
+
+        secrets: dict[str, dict[str, str]] = {}
+        for key in SecretKey:
+            value = self.secret(key)
+            if value:
+                secrets[key.value] = dict(value)
+        return {
+            "config": encode_config(portable_config(self._config)),
+            "secrets": secrets,
+        }
+
+    def portable_restore(self, value: object) -> None:
+        """Use another computer's choices and secrets here, keeping local settings."""
+
+        if not isinstance(value, dict):
+            raise ValueError("Connected settings from the iPod are damaged.")
+        document = cast("dict[str, object]", value)
+        raw = document.get("secrets")
+        if not isinstance(raw, dict):
+            raise ValueError("Connected settings from the iPod are damaged.")
+        incoming: dict[SecretKey, dict[str, str]] = {}
+        for name, secret in cast("dict[object, object]", raw).items():
+            if name not in {key.value for key in SecretKey} or not isinstance(
+                secret, dict
+            ):
+                continue
+            pairs = cast("dict[object, object]", secret)
+            incoming[SecretKey(str(name))] = {
+                str(k): str(v) for k, v in pairs.items() if isinstance(v, str)
+            }
+        for key in SecretKey:
+            if key in incoming:
+                self._secrets.save(key, incoming[key])
+            elif self.secret(key):
+                self._secrets.remove(key)
+        self._plex_server = None
+        config = with_local_settings(
+            decode_config(document.get("config")), self._config
+        )
+        self.update_config(config)
+        if config.immich.url:
+            self.register_folder(ConnectedSource.IMMICH)
 
     # --- job plumbing ----------------------------------------------------------------
 

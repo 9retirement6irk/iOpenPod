@@ -347,6 +347,49 @@ def _plain(value: object) -> object:
     return value
 
 
+def encode_config(config: ConnectedConfig) -> dict[str, object]:
+    return cast("dict[str, object]", _plain(asdict(config)))
+
+
+def decode_config(raw: object) -> ConnectedConfig:
+    return _decode(ConnectedConfig, raw)
+
+
+def portable_config(config: ConnectedConfig) -> ConnectedConfig:
+    """The choices that travel with the iPod (ADR-0909).
+
+    Where Connected files are kept, Plex path mappings, the download cache and the
+    uploaded calendar and contact files belong to one computer and stay with it.
+    """
+
+    default = ConnectedConfig()
+    return replace(
+        config,
+        folder_root="",
+        plex=replace(config.plex, mappings=()),
+        cache_media=default.cache_media,
+        cache_limit_gb=default.cache_limit_gb,
+        calendars=CalendarsConfig(),
+        contacts=ContactsConfig(),
+    )
+
+
+def with_local_settings(
+    incoming: ConnectedConfig, local: ConnectedConfig
+) -> ConnectedConfig:
+    """``incoming``'s travelling choices with this computer's own settings kept."""
+
+    return replace(
+        incoming,
+        folder_root=local.folder_root,
+        plex=replace(incoming.plex, mappings=local.plex.mappings),
+        cache_media=local.cache_media,
+        cache_limit_gb=local.cache_limit_gb,
+        calendars=local.calendars,
+        contacts=local.contacts,
+    )
+
+
 class ConnectedConfigStore:
     def __init__(self, host_file: AtomicHostFile) -> None:
         self._file = host_file
@@ -403,4 +446,8 @@ __all__ = [
     "PlexVideoUse",
     "PodcastMark",
     "TagMatch",
+    "decode_config",
+    "encode_config",
+    "portable_config",
+    "with_local_settings",
 ]

@@ -35,6 +35,9 @@ episodes to podcast sync, and exchanges episode progress through iOpenPod's podc
 catalog; see
 [ADR-0907](docs/adr/0907-pinepods-podcast-subscriptions-and-progress.md) and
 [ADR-0908](docs/adr/0908-pinepods-serves-podcast-media-and-youtube.md).
+Connected settings, their secrets and the scrobbling accounts can travel with the
+iPod, encrypted with a PIN, so another computer can use them; see
+[ADR-0909](docs/adr/0909-connected-settings-travel-with-the-ipod.md).
 
 Settings > Sync offers default-off **Scrobble Ratings** for connected Last.fm and
 ListenBrainz accounts. During manual scrobbling or the enabled Sync scrobble step,

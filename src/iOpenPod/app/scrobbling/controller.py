@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from threading import Event
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
 
@@ -257,6 +257,52 @@ class ScrobbleController(QObject):
             )
         except Exception:
             return  # Plex is skipped; the other services still run
+
+    # --- accounts that travel with the iPod (ADR-0909) --------------------------------
+
+    _PORTABLE = (Service.LASTFM, Service.LISTENBRAINZ)  # Plex follows Connected Plex
+
+    def portable_export(self) -> object:
+        accounts: dict[str, dict[str, str]] = {}
+        for service in self._PORTABLE:
+            username = str(self._settings.get(account_setting(service)) or "")
+            if not username:
+                continue
+            try:
+                credentials = self._credentials.load(service)
+            except ScrobbleError:
+                continue
+            if credentials is not None:
+                accounts[service.value] = {
+                    "username": credentials.username,
+                    "token": credentials.token,
+                    "api_key": credentials.api_key,
+                    "api_secret": credentials.api_secret,
+                }
+        return accounts
+
+    def portable_restore(self, value: object) -> None:
+        if not isinstance(value, dict):
+            raise ValueError("Scrobbling accounts from the iPod are damaged.")
+        accounts = cast("dict[object, object]", value)
+        for service in self._PORTABLE:
+            account = accounts.get(service.value)
+            if isinstance(account, dict):
+                fields = cast("dict[object, object]", account)
+                credentials = Credentials(
+                    username=str(fields.get("username", "")),
+                    token=str(fields.get("token", "")),
+                    api_key=str(fields.get("api_key", "")),
+                    api_secret=str(fields.get("api_secret", "")),
+                )
+                self._credentials.save(service, credentials)
+                self._settings.set_global(
+                    account_setting(service), credentials.username
+                )
+            elif self._settings.get(account_setting(service)):
+                self._credentials.remove(service)
+                self._settings.set_global(account_setting(service), "")
+        self.changed.emit()
 
     def disconnect_service(self, service: Service) -> None:
         if not self.available:

@@ -9397,6 +9397,116 @@ Usa Editar para revisar sus reglas.</translation>
     </message>
 </context>
 <context>
+    <name>PortableSettings</name>
+    <message>
+        <source>Connected settings on this iPod</source>
+        <translation>Ajustes conectados en este iPod</translation>
+    </message>
+    <message>
+        <source>Choose a PIN of at least {count} characters. You&apos;ll enter it on each computer you sync this iPod with. A longer one is harder to guess if the iPod is lost.</source>
+        <translation>Elige un PIN de al menos {count} caracteres. Lo introducirás en cada ordenador con el que sincronices este iPod. Uno más largo es más difícil de adivinar si pierdes el iPod.</translation>
+    </message>
+    <message>
+        <source>Use a PIN of at least {count} characters.</source>
+        <translation>Usa un PIN de al menos {count} caracteres.</translation>
+    </message>
+    <message>
+        <source>Enter the PIN again.</source>
+        <translation>Vuelve a introducir el PIN.</translation>
+    </message>
+    <message>
+        <source>The two PINs don&apos;t match.</source>
+        <translation>Los dos PIN no coinciden.</translation>
+    </message>
+    <message>
+        <source>Use this iPod&apos;s Connected settings?</source>
+        <translation>¿Usar los ajustes conectados de este iPod?</translation>
+    </message>
+    <message>
+        <source>The iPod&apos;s Connected Sources, their sign-ins and progress records, and its Last.fm and ListenBrainz accounts replace this computer&apos;s. Where Connected files are kept, Plex path mappings, the download cache and uploaded calendar and contact files stay as they are.</source>
+        <translation>Las fuentes conectadas del iPod, con sus inicios de sesión y registros de progreso, y sus cuentas de Last.fm y ListenBrainz sustituyen a las de este ordenador. La ubicación de los archivos conectados, las correspondencias de rutas de Plex, la caché de descargas y los archivos de calendario y contactos subidos se quedan como están.</translation>
+    </message>
+    <message>
+        <source>Enter the PIN for this iPod&apos;s Connected settings.</source>
+        <translation>Introduce el PIN de los ajustes conectados de este iPod.</translation>
+    </message>
+    <message>
+        <source>Remove Connected settings from this iPod?</source>
+        <translation>¿Quitar los ajustes conectados de este iPod?</translation>
+    </message>
+    <message>
+        <source>The sealed copy on the iPod is deleted. Every computer keeps the settings it has now, and they stop following each other.</source>
+        <translation>Se elimina la copia cifrada del iPod. Cada ordenador conserva los ajustes que tiene ahora y dejan de seguirse entre sí.</translation>
+    </message>
+    <message>
+        <source>Connect an iPod to carry your Connected Sources (Plex, Immich, Memos, Grimmory, BookOrbit, PinePods and calendar links, with their sign-ins and progress records) and your Last.fm and ListenBrainz accounts on it, sealed with a PIN, so another computer can use them.</source>
+        <translation>Conecta un iPod para llevar en él tus fuentes conectadas (Plex, Immich, Memos, Grimmory, BookOrbit, PinePods y enlaces de calendario, con sus inicios de sesión y registros de progreso) y tus cuentas de Last.fm y ListenBrainz, cifradas con un PIN, para que otro ordenador pueda usarlas.</translation>
+    </message>
+    <message>
+        <source>Off. Turn it on to carry your Connected Sources (with their sign-ins and progress records) and your Last.fm and ListenBrainz accounts on this iPod, encrypted with a PIN you choose. Another computer then needs only the PIN.</source>
+        <translation>Desactivado. Actívalo para llevar en este iPod tus fuentes conectadas (con sus inicios de sesión y registros de progreso) y tus cuentas de Last.fm y ListenBrainz, cifradas con un PIN que elijas. Otro ordenador solo necesitará el PIN.</translation>
+    </message>
+    <message>
+        <source>This iPod carries Connected settings from another computer (saved {date}). Enter their PIN to use them here.</source>
+        <translation>Este iPod lleva ajustes conectados de otro ordenador (guardados el {date}). Introduce su PIN para usarlos aquí.</translation>
+    </message>
+    <message>
+        <source>On. This computer and the iPod keep each other up to date; changes made on another computer arrive when you connect the iPod here. Last saved {date}.</source>
+        <translation>Activado. Este ordenador y el iPod se mantienen al día mutuamente; los cambios hechos en otro ordenador llegan cuando conectas el iPod aquí. Guardado por última vez el {date}.</translation>
+    </message>
+    <message>
+        <source>Carry Connected settings on this iPod</source>
+        <translation>Llevar los ajustes conectados en este iPod</translation>
+    </message>
+    <message>
+        <source>Settings that travel with the iPod</source>
+        <translation>Ajustes que viajan con el iPod</translation>
+    </message>
+    <message>
+        <source>Turn On…</source>
+        <translation>Activar…</translation>
+    </message>
+    <message>
+        <source>Enter PIN…</source>
+        <translation>Introducir PIN…</translation>
+    </message>
+    <message>
+        <source>Turn Off…</source>
+        <translation>Desactivar…</translation>
+    </message>
+</context>
+<context>
+    <name>PortableSettingsController</name>
+    <message>
+        <source>The iPod is busy. Try again when it&apos;s idle.</source>
+        <translation>El iPod está ocupado. Vuelve a intentarlo cuando esté libre.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach the Connected settings on the iPod: {error}</source>
+        <translation>No se pudo acceder a los ajustes conectados del iPod: {error}</translation>
+    </message>
+    <message>
+        <source>Some Connected settings from the iPod couldn&apos;t be used here: {parts}</source>
+        <translation>Algunos ajustes conectados del iPod no se pudieron usar aquí: {parts}</translation>
+    </message>
+    <message>
+        <source>{parts} changed on this computer and on another one since they last matched; the iPod&apos;s copy is used.</source>
+        <translation>{parts} cambiaron en este ordenador y en otro desde la última vez que coincidieron; se usa la copia del iPod.</translation>
+    </message>
+    <message>
+        <source>Connected settings are on this iPod. On another computer, connect the iPod and enter the PIN.</source>
+        <translation>Los ajustes conectados están en este iPod. En otro ordenador, conecta el iPod e introduce el PIN.</translation>
+    </message>
+    <message>
+        <source>This computer now uses the iPod&apos;s Connected settings.</source>
+        <translation>Este ordenador usa ahora los ajustes conectados del iPod.</translation>
+    </message>
+    <message>
+        <source>Connected settings were removed from this iPod. This computer keeps its own.</source>
+        <translation>Se quitaron los ajustes conectados de este iPod. Este ordenador conserva los suyos.</translation>
+    </message>
+</context>
+<context>
     <name>PreferencesController</name>
     <message>
         <source>Saving iPod preferences…</source>

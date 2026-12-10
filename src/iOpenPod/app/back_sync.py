@@ -24,6 +24,7 @@ from storage.host_replacement import replace_host_file
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from iOpenPod.app.host_media_library import HostMediaSource
     from iOpenPod.app.library_sync_helper import SyncDetails
     from iOpenPod.app.library_write import WriteProgress
     from iOpenPod.app.models.device import ActiveIPod
@@ -86,6 +87,20 @@ def review_rating(
     return RatingDecision(
         host, ipod, target, host_target if host_target != host else None
     )
+
+
+def host_file_unchanged(source: HostMediaSource, observed: LocalHostFile) -> bool:
+    """Whether the Host file is still the one Sync scanned (or downloaded).
+
+    A Connected Source item listed before its download carries the server's size,
+    which can differ from the file it sends (a file retagged since the server
+    scanned it). Its download is stamped with the time of the revision it came
+    from, so that time identifies it.
+    """
+
+    if source.remote:
+        return observed.modified_ns == source.modified_ns
+    return source.matches(observed)
 
 
 def back_sync_ratings(
@@ -178,7 +193,7 @@ def back_sync_ratings(
         try:
             validate_device()
             observation = LocalHostFile.observe(source.path)
-            if not source.matches(observation):
+            if not host_file_unchanged(source, observation):
                 raise ValueError(
                     "The paired Host file changed after scanning; rescan before retrying."
                 )

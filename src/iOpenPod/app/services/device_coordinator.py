@@ -2014,6 +2014,47 @@ class DeviceCoordinator:
                 self._deactivate_locked()
                 raise
 
+    def read_portable_settings(
+        self, expected: ActiveIPod
+    ) -> tuple[bytes | None, FileFingerprint | None]:
+        """The sealed Connected settings document (ADR-0909) and its revision."""
+
+        from iOpenPod.app.connected.portable import MAX_DOCUMENT_BYTES, PORTABLE_PATH
+
+        with self.sync_session(expected) as session:
+            if not session.exists(PORTABLE_PATH):
+                return None, None
+            source = session.read_snapshot(PORTABLE_PATH, max_bytes=MAX_DOCUMENT_BYTES)
+            return source.data, source.fingerprint
+
+    def write_portable_settings(
+        self,
+        expected: ActiveIPod,
+        data: bytes | None,
+        revision: FileFingerprint | None,
+    ) -> FileFingerprint | None:
+        """Replace (or, with no data, remove) the document read at ``revision``."""
+
+        from iOpenPod.app.connected.portable import PORTABLE_PATH
+
+        with self.sync_session(expected, access=AccessMode.READ_WRITE) as session:
+            if data is None:
+                if revision is not None:
+                    if session.fingerprint(PORTABLE_PATH) != revision:
+                        raise DeviceChangedError(
+                            "The iPod's Connected settings changed. Try again."
+                        )
+                    session.delete_unrecoverably(
+                        PORTABLE_PATH, expected=session.file_identity(PORTABLE_PATH)
+                    )
+                    session.flush()
+                return None
+            result = session.atomic_write(
+                PORTABLE_PATH, data, expected=revision, create_parents=True
+            )
+            session.flush()
+            return result.fingerprint
+
     def save_podcast_state(
         self,
         expected: ActiveIPod,
