@@ -105,6 +105,7 @@ class PortableSettingsController(QObject):
         self._checked: tuple[str, dict[str, str]] | None = None
         self._pending = False
         self._exclusive = False
+        self._quiet = False
         self._closed = False
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -185,6 +186,7 @@ class PortableSettingsController(QObject):
             self._pending = True
             return False
         self._exclusive = exclusive
+        self._quiet = quiet
         work = _Work(lambda: action(active))
         work.signals.done.connect(self._done, Qt.ConnectionType.QueuedConnection)
         self._work = work
@@ -202,7 +204,11 @@ class PortableSettingsController(QObject):
             self._devices.finish_exclusive_operation()
         if self._closed:
             return
-        if isinstance(error, str) and error:
+        if isinstance(error, str) and error and self._quiet:
+            # Automatic checks retry on the next change or connection; a passing
+            # problem (the iPod reloading) isn't worth interrupting the user.
+            _LOGGER.info("Checking Connected settings on the iPod: %s", error)
+        elif isinstance(error, str) and error:
             self.message.emit(
                 error
                 if expected
