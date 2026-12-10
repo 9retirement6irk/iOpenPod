@@ -6,6 +6,7 @@ import hashlib
 import os
 import stat
 from contextlib import ExitStack, contextmanager
+from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO
 
 from storage.errors import (
@@ -19,11 +20,11 @@ from storage.models import FileFingerprint, StorageCapabilities
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
-    from pathlib import Path
 
     from storage.paths import DevicePath
 
 COPY_CHUNK_SIZE = 1024 * 1024
+_SYSTEM_LINK_DEPTH = 32
 _WINDOWS_PATH_SEMANTICS = os.name == "nt"
 _WINDOWS_INVALID_PATH_CHARACTERS = frozenset('<>:"/\\|?*')
 _WINDOWS_RESERVED_PATH_NAMES = frozenset(
@@ -229,6 +230,57 @@ def allocated_size(logical_size: int, allocation_unit: int | None) -> int:
     if size == 0 or unit <= 1:
         return size
     return ((size + unit - 1) // unit) * unit
+
+
+def _system_owned_link(link: Path, info: os.stat_result) -> bool:
+    """Only an administrator can change this link or the directory holding it."""
+    if os.name == "nt" or not stat.S_ISLNK(info.st_mode) or info.st_uid != 0:
+        return False
+    holder = os.lstat(link.parent)
+    return (
+        stat.S_ISDIR(holder.st_mode)
+        and holder.st_uid == 0
+        and not holder.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+    )
+
+
+def canonical_host_path(path: Path) -> Path:
+    """Spell *path* through the targets of administrator-owned links.
+
+    Fedora Atomic systems keep homes behind ``/home -> var/home`` and macOS keeps
+    ``/var`` and ``/tmp`` behind ``/private``. Such links cannot be swapped by the
+    user or anyone else without administrator rights, so following them grants
+    no new authority. Every other link stays in the spelling for callers to reject.
+    """
+    if os.name == "nt" or not path.is_absolute():
+        return path
+    current = Path(path.anchor)
+    pending = list(path.parts[1:])
+    followed = 0
+    while pending:
+        component = pending.pop(0)
+        if component in ("", "."):
+            continue
+        if component == "..":
+            current = current.parent
+            continue
+        candidate = current / component
+        try:
+            info = os.lstat(candidate)
+            trusted = _system_owned_link(candidate, info)
+        except OSError:
+            return candidate.joinpath(*pending)
+        if not trusted:
+            current = candidate
+            continue
+        followed += 1
+        if followed > _SYSTEM_LINK_DEPTH:
+            raise UnsafeFilesystemPathError("Too many system links in a Host path")
+        target = Path(os.readlink(candidate))
+        if target.is_absolute():
+            current = Path(target.anchor)
+        pending[:0] = list(target.parts[1:] if target.is_absolute() else target.parts)
+    return current
 
 
 def is_link_or_reparse(metadata: os.stat_result) -> bool:

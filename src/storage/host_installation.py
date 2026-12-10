@@ -17,6 +17,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+from storage._filesystem import canonical_host_path as canonical_host_path
 from storage._filesystem import is_link_or_reparse
 from storage.host_directory import pin_host_directory
 from storage.host_files import AtomicHostFile
@@ -56,10 +57,15 @@ class HostFileIdentity:
 
 
 def require_plain_path(path: Path) -> Path:
-    """Validate the supplied spelling without resolving a link into authority."""
+    """Validate a path without resolving a user-controllable link into authority.
+
+    Administrator-owned system links (``/home`` on Fedora Atomic, ``/var`` on
+    macOS) are spelled through; the canonical spelling is returned.
+    """
     if not path.is_absolute() or ".." in path.parts:
         raise ValueError("Installation paths must be absolute and normalized")
     validate_host_path_spelling(os.fspath(path).replace("\\", "/"))
+    path = canonical_host_path(path)
     for parent in reversed(path.parents):
         info = parent.lstat()
         if is_link_or_reparse(info) or not stat.S_ISDIR(info.st_mode):

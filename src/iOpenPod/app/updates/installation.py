@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
+from storage.host_installation import canonical_host_path
+
 from .releases import FEED_URL, TARGET_LAYOUTS, decode_key, version_tuple
 
 
@@ -68,7 +70,7 @@ def running_installation() -> Installation | None:
         target,
         TARGET_LAYOUTS[target],
         public_keys,
-        Path(sys.executable).absolute(),
+        canonical_host_path(Path(sys.executable).absolute()),
         resources,
     )
 

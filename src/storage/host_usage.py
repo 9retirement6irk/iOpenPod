@@ -10,6 +10,7 @@ import sys
 from ctypes import wintypes
 from typing import TYPE_CHECKING, Any
 
+from storage._filesystem import canonical_host_path
 from storage.host_files import application_cache_file
 from storage.host_installation import require_plain_path
 
@@ -25,6 +26,8 @@ class HostInstallationLease:
     """
 
     def __init__(self, installation: Path, *, exclusive: bool = False) -> None:
+        # One installation has one lock, however its path was spelled.
+        installation = canonical_host_path(installation)
         name = hashlib.sha256(os.path.normcase(str(installation)).encode()).hexdigest()
         platform_name = {"win32": "windows", "darwin": "macos", "linux": "linux"}[
             sys.platform
@@ -33,7 +36,7 @@ class HostInstallationLease:
             "iOpenPod", f"installation-{name}.lock", platform_name=platform_name
         )
         path.parent.mkdir(parents=True, exist_ok=True)
-        require_plain_path(path)
+        path = require_plain_path(path)
         self._handle: Any = None
         self._descriptor: int | None = None
         self._overlapped: Any = None
