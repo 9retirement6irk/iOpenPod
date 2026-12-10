@@ -68,15 +68,31 @@ def test_both_spellings_share_one_installation_lock(
         lease.close()
 
 
-@pytest.mark.skipif(
-    not hasattr(os, "geteuid") or os.geteuid() != 0, reason="Needs root ownership"
-)
-def test_only_links_in_locked_down_directories_are_trusted(tmp_path: Path) -> None:
-    holder = tmp_path / "holder"
-    holder.mkdir()
-    link = holder / "home"
+def test_only_top_level_root_links_are_trusted(tmp_path: Path) -> None:
+    link = tmp_path / "home"
     link.symlink_to(tmp_path)
-    holder.chmod(0o755)
-    assert _filesystem._system_owned_link(link, link.lstat())
-    holder.chmod(0o775)
+    # Even a root-owned link is untrusted below the filesystem root.
     assert not _filesystem._system_owned_link(link, link.lstat())
+    system = Path("/home")
+    if system.is_symlink() and system.lstat().st_uid == 0:
+        assert _filesystem._system_owned_link(system, system.lstat())
+
+
+def test_media_under_a_system_link_can_be_observed_and_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from storage.host_directory import LocalHostDirectory
+    from storage.host_input import LocalHostFile, open_local_file
+    from storage.paths import HostPath
+
+    link, real = _home_layout(tmp_path)
+    music = real / "will" / "Music"
+    music.mkdir()
+    (music / "song.mp3").write_bytes(b"audio")
+    _trust(monkeypatch, link)
+    spelled = link / "will" / "Music"
+
+    LocalHostDirectory.observe(HostPath(str(spelled)))
+    LocalHostFile.observe(HostPath(str(spelled / "song.mp3")))
+    with open_local_file(spelled / "song.mp3") as source:
+        assert source.read() == b"audio"

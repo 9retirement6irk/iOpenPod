@@ -233,8 +233,13 @@ def allocated_size(logical_size: int, allocation_unit: int | None) -> int:
 
 
 def _system_owned_link(link: Path, info: os.stat_result) -> bool:
-    """Only an administrator can change this link or the directory holding it."""
-    if os.name == "nt" or not stat.S_ISLNK(info.st_mode) or info.st_uid != 0:
+    """A top-level link that only an administrator can change or replace."""
+    if (
+        os.name == "nt"
+        or not stat.S_ISLNK(info.st_mode)
+        or info.st_uid != 0
+        or link.parent != Path(link.anchor)
+    ):
         return False
     holder = os.lstat(link.parent)
     return (
@@ -250,7 +255,8 @@ def canonical_host_path(path: Path) -> Path:
     Fedora Atomic systems keep homes behind ``/home -> var/home`` and macOS keeps
     ``/var`` and ``/tmp`` behind ``/private``. Such links cannot be swapped by the
     user or anyone else without administrator rights, so following them grants
-    no new authority. Every other link stays in the spelling for callers to reject.
+    no new authority. Only links directly under the filesystem root qualify;
+    every other link stays in the spelling for callers to reject.
     """
     if os.name == "nt" or not path.is_absolute():
         return path

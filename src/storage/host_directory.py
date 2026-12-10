@@ -67,6 +67,8 @@ class LocalHostDirectory:
             os.fspath(source).replace("\\", "/"), allow_network=True
         )
         _check_host_drive(source, allow_network=True)
+        # Administrator-owned system links (/home on Fedora Atomic) are trusted.
+        source = canonical_host_path(source)
         for parent in reversed(source.parents):
             _require_directory(parent.lstat())
         metadata = source.lstat()
