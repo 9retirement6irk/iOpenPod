@@ -24,6 +24,7 @@ in one **Sync with Host**, with nothing exported by hand.
 * [Immich: photos](#immich-photos)
 * [Notes, calendars and contacts](#notes-calendars-and-contacts)
 * [Downloads and the media cache](#downloads-and-the-media-cache)
+* [Syncing from more than one computer](#syncing-from-more-than-one-computer)
 * [Privacy and safety](#privacy-and-safety)
 * [Install](#install)
 * [Everything else iOpenPod does](#everything-else-iopenpod-does)
@@ -231,11 +232,25 @@ than hours. Add a local music folder to a Sync and fingerprinting comes back on.
 
 ![Settings → Sync with the Plex scrobbling switch and the media cache settings](docs/screenshots/fork/settings-sync.webp)
 
+## Syncing from more than one computer
+
+Turn on **Settings → Sync → Settings that travel with the iPod** and choose a PIN.
+Your Connected Sources (with their sign-ins, calendar links and listening-progress
+records) and your Last.fm and ListenBrainz accounts are then kept on the iPod,
+encrypted with that PIN. On another computer, connect the iPod, choose **Enter
+PIN…**, and that computer uses them too; from then on, changes on either computer
+reach the other through the iPod.
+
+Each computer keeps its own folder for Connected downloads, Plex path mappings,
+cache size, and uploaded calendar and contact files. Podcast feed logins aren't
+carried yet. A longer PIN is better: anyone holding the iPod can try PINs.
+
 ## Privacy and safety
 
 * Sign-ins, API keys, access tokens and calendar links are kept in your system
   keychain (Windows Credential Manager, macOS Keychain or the Secret Service on
-  Linux), never in iOpenPod's settings files.
+  Linux), never in iOpenPod's settings files. They're on the iPod only if you turn
+  on settings that travel with it, and then only encrypted with your PIN.
 * iOpenPod talks only to the servers you set up. Nothing goes anywhere else.
 * Sync Review shows every change before it happens, and Extras are written with
   the same verified, recoverable writes as the rest of iOpenPod.

@@ -31,6 +31,7 @@ from iOpenPod.app.backups import BackupProgress
 from iOpenPod.app.chaptered_conversion_controller import ChapteredConversionController
 from iOpenPod.app.connected.config import ConnectedConfigStore
 from iOpenPod.app.connected.pinepods_podcasts import PinePodsPodcasts
+from iOpenPod.app.connected.portable_controller import PortableSettingsController
 from iOpenPod.app.connected_controller import (
     STREAMED_SOURCES,
     ConnectedController,
@@ -297,6 +298,20 @@ class MainWindow(QMainWindow):
         context.podcast_controller.access.services = (
             PinePodsPodcasts(self._connected.pinepods_source),
         )
+        # Connected settings and accounts that travel with the iPod (ADR-0909).
+        self._portable = PortableSettingsController(
+            context.device_controller,
+            context.device_coordinator,
+            {"connected": self._connected, "scrobbling": self._scrobbling},
+            self,
+        )
+        self._portable.watch(self._connected.changed)
+        self._portable.watch(self._scrobbling.changed)
+        self._portable.message.connect(
+            lambda text: self._context.status.show(
+                "connected.portable", text, timeout_ms=15_000
+            )
+        )
         self._connected.result.connect(self._connected_result)
         self._connected.message.connect(self._connected_message)
         self._connected.progress.connect(self._connected_progress)
@@ -526,6 +541,7 @@ class MainWindow(QMainWindow):
             scrobbling=self._scrobbling,
             connected=self._connected,
             preferences=context.preferences_controller,
+            portable=self._portable,
         )
         self._media_tools = MediaToolsController(
             self, find_tool=context.find_media_tool
@@ -1550,6 +1566,7 @@ class MainWindow(QMainWindow):
         self._media_tools.shutdown()
         self._phase_runtime.shutdown()
         self._scrobbling.shutdown()
+        self._portable.shutdown()
         self._connected.shutdown()
         self._exit_synesthesia_fullscreen()
         self._sync_controller.shutdown()
