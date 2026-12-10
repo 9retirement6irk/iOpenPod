@@ -24,6 +24,7 @@ in one **Sync with Host**, with nothing exported by hand.
 * [Immich: photos](#immich-photos)
 * [Notes, calendars and contacts](#notes-calendars-and-contacts)
 * [Downloads and the media cache](#downloads-and-the-media-cache)
+* [Syncing from more than one computer](#syncing-from-more-than-one-computer)
 * [Privacy and safety](#privacy-and-safety)
 * [Install](#install)
 * [Everything else iOpenPod does](#everything-else-iopenpod-does)
@@ -37,7 +38,7 @@ in one **Sync with Host**, with nothing exported by hand.
 | [Plex](https://www.plex.tv/) | Music, playlists, movies, TV shows and music videos; plays and star ratings go back to Plex | Connected → Plex |
 | [Grimmory](https://github.com/grimmory-tools/grimmory) | Audiobooks, with listening progress kept in step both ways | Connected → Grimmory |
 | [BookOrbit](https://github.com/bookorbit/bookorbit) | Audiobooks, with listening progress kept in step both ways | Connected → BookOrbit |
-| [PinePods](https://github.com/madeofpendletonwool/PinePods) | Your podcast subscriptions, with listening progress kept in step both ways | Connected → PinePods |
+| [PinePods](https://github.com/madeofpendletonwool/PinePods) | Your podcasts and YouTube channels, served by PinePods, with listening progress kept in step both ways | Connected → PinePods |
 | [Immich](https://immich.app/) | Photos from Favorites, albums, people or single photos | Connected → Immich |
 | [Memos](https://usememos.com/) | Notes from the tags you choose, in Extras → Notes | Connected → Notes |
 | Calendars | `.ics` files and subscription links, in Extras → Calendars | Connected → Calendars |
@@ -163,10 +164,17 @@ address and the key on **Connected → PinePods**. The key is kept in your syste
 keychain.
 
 **Add PinePods Podcasts to This iPod** subscribes the iPod to every PinePods
-podcast it doesn't have yet. From then on they're ordinary iPod podcasts: episodes
-download from each podcast's feed during Sync, with the episode count and clearing
-rules from the **Podcasts** page. YouTube channels, and feeds that need a login,
-are skipped (feeds with a login can be added on the Podcasts page).
+podcast and YouTube channel it doesn't have yet. From then on they're ordinary iPod
+podcasts, with the episode count and clearing rules from the **Podcasts** page, and
+PinePods serves the episodes during Sync: files it already has, and the rest fetched
+through it from the publisher (with any login PinePods keeps for that feed). A
+YouTube video PinePods hasn't fetched yet is fetched first; that needs downloads to
+the PinePods server turned on, and a long video may arrive at a later Sync. Your API
+key is never stored on the iPod.
+
+Podcasts added by version 2.1.4-3 come from their publishers' feeds and stay that
+way. To have PinePods serve one, remove it on the **Podcasts** page and add PinePods
+podcasts again (its episodes download again).
 
 Listening progress is matched episode by episode. Before each Sync, where you
 stopped and what you finished on the iPod goes to PinePods. **Sync Progress Now**
@@ -224,11 +232,25 @@ than hours. Add a local music folder to a Sync and fingerprinting comes back on.
 
 ![Settings → Sync with the Plex scrobbling switch and the media cache settings](docs/screenshots/fork/settings-sync.webp)
 
+## Syncing from more than one computer
+
+Turn on **Settings → Sync → Settings that travel with the iPod** and choose a PIN.
+Your Connected Sources (with their sign-ins, calendar links and listening-progress
+records) and your Last.fm and ListenBrainz accounts are then kept on the iPod,
+encrypted with that PIN. On another computer, connect the iPod, choose **Enter
+PIN…**, and that computer uses them too; from then on, changes on either computer
+reach the other through the iPod.
+
+Each computer keeps its own folder for Connected downloads, Plex path mappings,
+cache size, and uploaded calendar and contact files. Podcast feed logins aren't
+carried yet. A longer PIN is better: anyone holding the iPod can try PINs.
+
 ## Privacy and safety
 
 * Sign-ins, API keys, access tokens and calendar links are kept in your system
   keychain (Windows Credential Manager, macOS Keychain or the Secret Service on
-  Linux), never in iOpenPod's settings files.
+  Linux), never in iOpenPod's settings files. They're on the iPod only if you turn
+  on settings that travel with it, and then only encrypted with your PIN.
 * iOpenPod talks only to the servers you set up. Nothing goes anywhere else.
 * Sync Review shows every change before it happens, and Extras are written with
   the same verified, recoverable writes as the rest of iOpenPod.

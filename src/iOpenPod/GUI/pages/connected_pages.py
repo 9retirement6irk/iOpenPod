@@ -67,7 +67,6 @@ if TYPE_CHECKING:
     )
     from iOpenPod.app.connected.memos import MemosSummary
     from iOpenPod.app.connected.pinepods import (
-        PinePodcast,
         PodcastProgressPlan,
         ProgressPull,
     )
@@ -78,7 +77,11 @@ if TYPE_CHECKING:
         PlexServerChoice,
     )
     from iOpenPod.app.connected.plex_ratings import RatingPlan
-    from iOpenPod.app.connected_controller import ConnectedController, PinePodsSent
+    from iOpenPod.app.connected_controller import (
+        ConnectedController,
+        PinePodsSent,
+        PinePodsShows,
+    )
     from iOpenPod.app.library_workspace import LibraryWorkspace
     from iOpenPod.app.podcasts.controller import PodcastController
     from iOpenPod.app.scrobbling.controller import ScrobbleController
@@ -1460,7 +1463,7 @@ class PinePodsPage(_ConnectedPage):
         shows_layout.addWidget(
             _description(
                 self.tr(
-                    "Subscribes this iPod to every PinePods podcast it doesn't have yet. Episodes then download from each podcast's feed during Sync, as set on the Podcasts page (how many episodes, and clearing ones you've heard). YouTube channels and podcasts that need a login are skipped."
+                    "Subscribes this iPod to every PinePods podcast and YouTube channel it doesn't have yet. During Sync, PinePods serves the episodes, as set on the Podcasts page (how many episodes, and clearing ones you've heard). A YouTube video PinePods hasn't fetched yet is fetched first, which needs downloads to the PinePods server turned on."
                 ),
                 shows,
             )
@@ -1548,18 +1551,29 @@ class PinePodsPage(_ConnectedPage):
                 ).format(count=count)
             )
         elif operation == "pinepods-podcasts":
-            self._add_podcasts(cast("tuple[PinePodcast, ...]", value))
+            self._add_podcasts(cast("PinePodsShows", value))
         elif operation == "pinepods-progress-plan":
             self._review_progress(cast("PodcastProgressPlan", value))
         elif operation == "pinepods-progress-send":
             self._apply_progress(cast("PinePodsSent", value))
 
-    def _add_podcasts(self, shows: tuple[PinePodcast, ...]) -> None:
-        feeds = [show.feed_url for show in shows if not show.youtube]
-        skipped = len(shows) - len(feeds)
-        self._skipped_youtube = skipped
-        if not feeds:
-            self.say(self.tr("PinePods has no podcast feeds to add."))
+    def _add_podcasts(self, shows: PinePodsShows) -> None:
+        from iOpenPod.app.connected.pinepods import feed_key
+
+        # Shows added from their publishers' feeds by an earlier version stay as
+        # they are: moving them to PinePods would download their episodes again.
+        publisher = {
+            feed_key(subscription.feed_url)
+            for subscription in self._podcasts.snapshot.subscriptions
+        } - {""}
+        feeds = [
+            served
+            for show, served in zip(shows.podcasts, shows.served_feeds, strict=True)
+            if feed_key(show.feed_url) not in publisher
+        ]
+        self._from_publisher = len(shows.podcasts) - len(feeds)
+        if not shows.podcasts:
+            self.say(self.tr("PinePods has no podcasts to add."))
             return
         self.say(
             self.tr("Subscribing this iPod to {count} PinePods podcasts…").format(
@@ -1577,10 +1591,12 @@ class PinePodsPage(_ConnectedPage):
             if added
             else self.tr("This iPod already has all your PinePods podcasts.")
         ]
-        skipped = getattr(self, "_skipped_youtube", 0)
-        if skipped:
+        kept = getattr(self, "_from_publisher", 0)
+        if kept:
             lines.append(
-                self.tr("{count} YouTube channels were skipped.").format(count=skipped)
+                self.tr(
+                    "{count} were already on this iPod from their publishers' feeds and were left as they are. To have PinePods serve one, remove it on the Podcasts page and add PinePods podcasts again."
+                ).format(count=kept)
             )
         if problems:
             lines.append(
@@ -1657,7 +1673,7 @@ class PinePodsPage(_ConnectedPage):
         tracks = {track.track_id: track for track in self._workspace.tracks}
         pulls: list[ProgressPull] = list(plan.pulls)
         for push in plan.pushes:
-            result = sent.results.get(push.episode_id)
+            result = sent.results.get(push.key)
             if result is not None:
                 late = pull_for_result(push, result, tracks.get(push.track_id))
                 if late is not None:

@@ -346,3 +346,5 @@ What becomes easier, harder, required, or prohibited?
 - [ADR-0905: Subscribe to Calendar Links from the Calendar Page](0905-subscribe-to-calendar-links-from-the-calendar-page.md) (this fork)
 - [ADR-0906: BookOrbit Audiobooks and Listening Progress](0906-bookorbit-audiobooks-and-listening-progress.md) (this fork)
 - [ADR-0907: PinePods Podcast Subscriptions and Listening Progress](0907-pinepods-podcast-subscriptions-and-progress.md) (this fork)
+- [ADR-0908: PinePods Serves Podcast Media, YouTube Channels Included](0908-pinepods-serves-podcast-media-and-youtube.md) (this fork)
+- [ADR-0909: Connected Settings and Accounts Travel With the iPod, Sealed With a PIN](0909-connected-settings-travel-with-the-ipod.md) (this fork)

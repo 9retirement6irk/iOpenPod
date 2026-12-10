@@ -112,6 +112,9 @@ class FeedparserPodcastClient:
     def fetch(
         self, feed_url: str, *, credentials: PodcastCredentials | None = None
     ) -> PodcastSubscription:
+        service = self.access.feed_service(feed_url) if self.access else None
+        if service is not None:
+            return service.fetch(feed_url)
         normalized = normalize_feed_url(feed_url)
         if not normalized:
             raise PodcastFeedError("Enter a valid HTTP or HTTPS podcast feed URL")

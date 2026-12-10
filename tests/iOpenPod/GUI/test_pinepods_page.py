@@ -88,14 +88,18 @@ def test_connect_add_podcasts_and_exchange_progress(
         assert "Connected as will" in labels(page)
         assert add.isEnabled() and exchange.isEnabled()
 
-        # The YouTube channel is left out; the podcast feed is subscribed.
+        # The show already on the iPod from its publisher's feed stays as it is;
+        # the YouTube channel is added at its PinePods address, without the key.
         add.click()
         wait_for(lambda: not controller.busy)
         APPLICATION.processEvents()
-        assert podcasts.subscribed == [("https://example.com/feed.xml",)]
+        assert podcasts.subscribed == [(f"{BASE}/api/feed/7?podcast_id=2",)]
         podcasts.feedsSubscribed.emit(1, ())
         assert any("Added 1 podcasts" in text for text in labels(page))
-        assert any("1 YouTube channels were skipped" in text for text in labels(page))
+        assert any(
+            "1 were already on this iPod from their publishers' feeds" in text
+            for text in labels(page)
+        )
 
         exchange.click()
         for _ in range(3):

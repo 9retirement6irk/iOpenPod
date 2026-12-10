@@ -1,6 +1,6 @@
 # ADR-0907: PinePods Podcast Subscriptions and Listening Progress
 
-- Status: Accepted
+- Status: Accepted; media decision superseded by ADR-0908
 - Date: 2026-12-08
 - Scope: this fork
 - Builds on: ADR-0037, ADR-0091 (podcast catalog and sync), ADR-0900

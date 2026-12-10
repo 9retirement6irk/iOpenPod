@@ -4,10 +4,13 @@ iOpenPod connects with a PinePods API key (Settings → API Keys in PinePods), s
 ``Api-Key`` and kept in the OS vault. The key belongs to one PinePods user;
 ``GET /api/data/get_user`` says which.
 
-PinePods is a source of *subscriptions* and *listening progress*, not of media:
-its podcasts become iOpenPod Podcast Subscriptions (their RSS feeds), and episodes
-reach the iPod through iOpenPod's own podcast sync (ADR-0091), so the iPod gets
-proper podcast Tracks, episode slots and listened clearing.
+PinePods is a source of subscriptions, media and listening progress. Its podcasts,
+YouTube channels included, become iOpenPod Podcast Subscriptions whose address is on
+the PinePods server (``served_feed_url``, with no key in it). iOpenPod lists their
+episodes through the API and PinePods serves the media (``pinepods_podcasts``), and
+everything else is iOpenPod's own podcast sync (ADR-0091): podcast Tracks, episode
+slots and listened clearing. Shows subscribed from their publishers' feeds by
+earlier versions keep working, and their progress is matched by feed.
 
 Progress is exchanged per episode. An iPod episode is matched to a PinePods episode
 by the subscription's feed and the episode's media URL, then by title and day of
@@ -20,11 +23,12 @@ learns when PinePods' own is newer.
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, cast
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from iOpenPod.app.podcasts.identity import normalize_feed_url, normalize_media_url
 
@@ -104,6 +108,12 @@ def is_youtube_feed(feed_url: str) -> bool:
     return "youtube.com/" in host or "youtu.be/" in host
 
 
+def pine_key(episode_id: int, youtube: bool) -> int:
+    """Episode and YouTube video ids are counted separately: keep them apart."""
+
+    return -episode_id if youtube else episode_id
+
+
 @dataclass(frozen=True, slots=True)
 class PinePodcast:
     podcast_id: int
@@ -111,10 +121,14 @@ class PinePodcast:
     feed_url: str
     author: str = ""
     episode_count: int = 0
+    artwork_url: str = ""
+    description: str = ""
+    website_url: str = ""
+    is_youtube: bool = False
 
     @property
     def youtube(self) -> bool:
-        return is_youtube_feed(self.feed_url)
+        return self.is_youtube or is_youtube_feed(self.feed_url)
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +141,12 @@ class PineEpisode:
     position_s: int
     completed: bool
     youtube: bool = False
+    description: str = ""
+    artwork_url: str = ""
+
+    @property
+    def key(self) -> int:
+        return pine_key(self.episode_id, self.youtube)
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,6 +158,101 @@ class PineResult:
     applied: bool
     position_s: int
     completed: bool
+    youtube: bool = False
+
+    @property
+    def key(self) -> int:
+        return pine_key(self.episode_id, self.youtube)
+
+
+# --- addresses of PinePods-served shows ---------------------------------------------------
+#
+# A served show's subscription address is PinePods' own feed address for that podcast,
+# and an episode's address its stream address, both without the key: the iPod keeps
+# these, so they must not carry it. iOpenPod adds the key when it opens them.
+
+_FEED_PATH = re.compile(r"^(?P<prefix>.*)/api/feed/(?P<user>[0-9]+)$")
+_STREAM_PATH = re.compile(r"^(?P<prefix>.*)/api/data/stream/(?P<episode>[0-9]+)$")
+
+
+@dataclass(frozen=True, slots=True)
+class ServedFeed:
+    base: str
+    user_id: int
+    podcast_id: int
+
+
+@dataclass(frozen=True, slots=True)
+class ServedMedia:
+    base: str
+    user_id: int
+    episode_id: int
+    youtube: bool
+
+    @property
+    def key(self) -> int:
+        return pine_key(self.episode_id, self.youtube)
+
+
+def served_feed_url(base: str, user_id: int, podcast_id: int) -> str:
+    return f"{base}/api/feed/{user_id}?podcast_id={podcast_id}"
+
+
+def served_media_url(base: str, user_id: int, episode_id: int, youtube: bool) -> str:
+    query = {"user_id": user_id, **({"type": "youtube"} if youtube else {})}
+    return f"{base}/api/data/stream/{episode_id}?{urlencode(query)}"
+
+
+def _query(
+    url: str,
+) -> tuple[str, re.Match[str] | None, re.Match[str] | None, dict[str, list[str]]]:
+    normalized = normalize_feed_url(url)
+    if not normalized:
+        return "", None, None, {}
+    parts = urlsplit(normalized)
+    origin = f"{parts.scheme}://{parts.netloc}"
+    return (
+        origin,
+        _FEED_PATH.match(parts.path),
+        _STREAM_PATH.match(parts.path),
+        parse_qs(parts.query, keep_blank_values=True),
+    )
+
+
+def _one_int(query: Mapping[str, list[str]], name: str) -> int:
+    values = query.get(name, [])
+    return int(values[0]) if len(values) == 1 and values[0].isdigit() else 0
+
+
+def parse_served_feed(url: str) -> ServedFeed | None:
+    origin, feed, _stream, query = _query(url)
+    if feed is None or set(query) != {"podcast_id"}:
+        return None
+    podcast = _one_int(query, "podcast_id")
+    user = int(feed["user"])
+    if podcast <= 0 or user <= 0:
+        return None
+    return ServedFeed(origin + feed["prefix"].rstrip("/"), user, podcast)
+
+
+def parse_served_media(url: str) -> ServedMedia | None:
+    origin, _feed, stream, query = _query(url)
+    if stream is None or not set(query) <= {"user_id", "type"}:
+        return None
+    user = _one_int(query, "user_id")
+    kind = query.get("type", [""])
+    if user <= 0 or len(kind) != 1 or kind[0] not in ("", "youtube"):
+        return None
+    return ServedMedia(
+        origin + stream["prefix"].rstrip("/"),
+        user,
+        int(stream["episode"]),
+        kind[0] == "youtube",
+    )
+
+
+def same_server(base: str, other: str) -> bool:
+    return feed_key(base).rstrip("/") == feed_key(other).rstrip("/")
 
 
 class PinePodsClient:
@@ -223,6 +338,10 @@ class PinePodsClient:
                 _str(row.get("feedurl")),
                 _str(row.get("author")),
                 _int(row.get("episodecount")),
+                _str(row.get("artworkurl")),
+                _str(row.get("description")),
+                _str(row.get("websiteurl")),
+                bool(row.get("is_youtube")),
             )
             for row in rows
             if _int(row.get("podcastid")) > 0 and _str(row.get("feedurl"))
@@ -252,7 +371,7 @@ class PinePodsClient:
                 episode = _int(_get(row, "episodeid"))
                 if episode <= 0:
                     continue
-                found[episode] = PineEpisode(
+                found[pine_key(episode, bool(row.get("is_youtube")))] = PineEpisode(
                     episode,
                     _str(_get(row, "episodetitle")),
                     _str(_get(row, "episodeurl")),
@@ -261,6 +380,8 @@ class PinePodsClient:
                     _int(_get(row, "listenduration")),
                     bool(_get(row, "completed")),
                     bool(row.get("is_youtube")),
+                    _str(_get(row, "episodedescription")),
+                    _str(_get(row, "episodeartwork")),
                 )
             total = _int(data.get("total"))
             if not rows or len(rows) < _PAGE or (total and len(found) >= total):
@@ -300,15 +421,29 @@ class PinePodsClient:
                 )
             )
             for row in _objects(data.get("results")):
-                episode = _int(row.get("episode_id"))
-                results[episode] = PineResult(
-                    episode,
+                result = PineResult(
+                    _int(row.get("episode_id")),
                     bool(row.get("found")),
                     bool(row.get("applied")),
                     _int(row.get("position")),
                     bool(row.get("completed")),
+                    bool(row.get("is_youtube")),
                 )
+                results[result.key] = result
         return results
+
+    def request_download(self, episode_id: int, youtube: bool) -> None:
+        """Ask PinePods to fetch an episode to its own storage, in the background."""
+
+        self._call(
+            "POST",
+            "/api/data/download_podcast",
+            {
+                "episode_id": episode_id,
+                "user_id": self.user_id(),
+                "is_youtube": youtube,
+            },
+        )
 
 
 # --- planning ---------------------------------------------------------------------------
@@ -326,6 +461,10 @@ class ProgressPush:
     duration_s: int
     youtube: bool = False
 
+    @property
+    def key(self) -> int:
+        return pine_key(self.episode_id, self.youtube)
+
 
 @dataclass(frozen=True, slots=True)
 class ProgressPull:
@@ -335,6 +474,11 @@ class ProgressPull:
     position_s: int
     completed: bool
     edits: tuple[tuple[str, FieldValue], ...]
+    youtube: bool = False
+
+    @property
+    def key(self) -> int:
+        return pine_key(self.episode_id, self.youtube)
 
 
 @dataclass(frozen=True, slots=True)
@@ -354,7 +498,7 @@ class PodcastProgressPlan:
     unchanged: int = 0
     unmatched: int = 0
     marks: tuple[PodcastMark, ...] = ()  # for episodes already in step
-    # The matched iPod state, to make marks once pushes or pulls are done.
+    # The matched iPod state, by ``pine_key``, to make marks after pushes or pulls.
     tracks: dict[int, tuple[int, int, int]] = field(
         default_factory=dict[int, tuple[int, int, int]]
     )
@@ -386,9 +530,10 @@ def match_episodes(
 ) -> list[tuple[str, PodcastEpisode, PineEpisode]]:
     """Pair iOpenPod episodes with PinePods episodes of the same feed.
 
-    ``pine`` is keyed by ``feed_key``. Media URL first, then title and day
-    of publication (a day either side, for time zones); each PinePods episode is
-    used once.
+    ``pine`` is keyed by the subscription's ``feed_key``. Episodes PinePods serves
+    carry its episode id; others match by media URL, then title and day of
+    publication (a day either side, for time zones). Each PinePods episode is used
+    once.
     """
 
     pairs: list[tuple[str, PodcastEpisode, PineEpisode]] = []
@@ -398,6 +543,7 @@ def match_episodes(
             continue
         by_url: dict[str, PineEpisode] = {}
         by_title: dict[str, list[PineEpisode]] = {}
+        by_key = {episode.key: episode for episode in episodes}
         for episode in episodes:
             key = _media_key(episode.url)
             if key:
@@ -406,15 +552,20 @@ def match_episodes(
         used: set[int] = set()
         for local in subscription.episodes:
             chosen: PineEpisode | None = None
+            served = parse_served_media(local.enclosure_url)
+            if served is not None:
+                chosen = by_key.get(served.key)
+                if chosen is None or chosen.key in used:
+                    continue
             key = _media_key(local.enclosure_url)
-            if key:
+            if chosen is None and key:
                 chosen = by_url.get(key)
-            if chosen is None or chosen.episode_id in used:
+            if chosen is None or chosen.key in used:
                 chosen = next(
                     (
                         candidate
                         for candidate in by_title.get(_title_key(local.title), ())
-                        if candidate.episode_id not in used
+                        if candidate.key not in used
                         and (
                             not local.published_at
                             or not candidate.published
@@ -426,7 +577,7 @@ def match_episodes(
                 )
             if chosen is None:
                 continue
-            used.add(chosen.episode_id)
+            used.add(chosen.key)
             pairs.append((subscription.subscription_id, local, chosen))
     return pairs
 
@@ -457,7 +608,7 @@ def plan_progress(
     pairs = match_episodes(snapshot, pine)
     for subscription_id, local, remote in pairs:
         track = by_id.get(local.track_id) if local.track_id is not None else None
-        mark = marks.get(remote.episode_id)
+        mark = marks.get(remote.key)
         if track is None:
             # Not on the iPod: only a finish in PinePods matters, so automatic
             # podcast sync skips what was already heard elsewhere.
@@ -478,7 +629,7 @@ def plan_progress(
         position = track.metadata.bookmark_time_ms
         plays = track.play_count
         last_played = track.metadata.last_played
-        states[remote.episode_id] = (position, plays, last_played)
+        states[remote.key] = (position, plays, last_played)
         played_since = (
             last_played > mark.ipod_last_played or plays > mark.ipod_plays
             if mark is not None
@@ -518,6 +669,7 @@ def plan_progress(
                         remote.position_s,
                         remote.completed,
                         edits,
+                        remote.youtube,
                     )
                 )
                 continue
@@ -527,7 +679,7 @@ def plan_progress(
         if mark is None or pine_changed:
             agreed.append(
                 PodcastMark(
-                    remote.episode_id,
+                    remote.key,
                     position,
                     plays,
                     last_played,
@@ -582,6 +734,7 @@ def pull_for_result(
         result.position_s,
         result.completed,
         edits,
+        push.youtube,
     )
 
 
@@ -594,12 +747,12 @@ def marks_after(
 
     kept = {mark.episode_id: mark for mark in plan.marks}
     for push in plan.pushes:
-        result = results.get(push.episode_id)
+        result = results.get(push.key)
         if result is None or not result.found or not result.applied:
             continue
-        position, plays, last_played = plan.tracks.get(push.episode_id, (0, 0, 0))
-        kept[push.episode_id] = PodcastMark(
-            push.episode_id,
+        position, plays, last_played = plan.tracks.get(push.key, (0, 0, 0))
+        kept[push.key] = PodcastMark(
+            push.key,
             position,
             plays,
             last_played,
@@ -607,9 +760,9 @@ def marks_after(
             result.completed,
         )
     for pull in pulled:
-        _position, plays, last_played = plan.tracks.get(pull.episode_id, (0, 0, 0))
-        kept[pull.episode_id] = PodcastMark(
-            pull.episode_id,
+        _position, plays, last_played = plan.tracks.get(pull.key, (0, 0, 0))
+        kept[pull.key] = PodcastMark(
+            pull.key,
             0 if pull.completed else pull.position_s * 1000,
             plays,
             last_played,

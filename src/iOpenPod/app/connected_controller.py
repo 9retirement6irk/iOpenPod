@@ -33,6 +33,10 @@ from iOpenPod.app.connected.config import (
     PlexVideoSection,
     PlexVideoUse,
     PodcastMark,
+    decode_config,
+    encode_config,
+    portable_config,
+    with_local_settings,
 )
 from iOpenPod.app.connected.grimmory import (
     GrimmoryClient,
@@ -63,11 +67,15 @@ from iOpenPod.app.connected.memos import (
 )
 from iOpenPod.app.connected.pinepods import (
     PineEpisode,
+    PinePodcast,
     PinePodsClient,
     PineResult,
     PodcastProgressPlan,
     feed_key,
     marks_after,
+    parse_served_feed,
+    same_server,
+    served_feed_url,
 )
 from iOpenPod.app.connected.pinepods import plan_progress as plan_podcast_progress
 from iOpenPod.app.connected.plex import (
@@ -166,6 +174,14 @@ class SyncPreparation:
     notes: tuple[str, ...] = ()
     bookorbit_marks: tuple[GrimmoryMark, ...] = ()
     pinepods_marks: tuple[PodcastMark, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class PinePodsShows:
+    """PinePods' podcasts, with the address each has when PinePods serves it."""
+
+    podcasts: tuple[PinePodcast, ...]
+    served_feeds: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -382,6 +398,53 @@ class ConnectedController(QObject):
                 )
             )
         self.changed.emit()
+
+    # --- settings that travel with the iPod (ADR-0909) --------------------------------
+
+    def portable_export(self) -> object:
+        """This computer's travelling Connected choices and every source's secrets."""
+
+        secrets: dict[str, dict[str, str]] = {}
+        for key in SecretKey:
+            value = self.secret(key)
+            if value:
+                secrets[key.value] = dict(value)
+        return {
+            "config": encode_config(portable_config(self._config)),
+            "secrets": secrets,
+        }
+
+    def portable_restore(self, value: object) -> None:
+        """Use another computer's choices and secrets here, keeping local settings."""
+
+        if not isinstance(value, dict):
+            raise ValueError("Connected settings from the iPod are damaged.")
+        document = cast("dict[str, object]", value)
+        raw = document.get("secrets")
+        if not isinstance(raw, dict):
+            raise ValueError("Connected settings from the iPod are damaged.")
+        incoming: dict[SecretKey, dict[str, str]] = {}
+        for name, secret in cast("dict[object, object]", raw).items():
+            if name not in {key.value for key in SecretKey} or not isinstance(
+                secret, dict
+            ):
+                continue
+            pairs = cast("dict[object, object]", secret)
+            incoming[SecretKey(str(name))] = {
+                str(k): str(v) for k, v in pairs.items() if isinstance(v, str)
+            }
+        for key in SecretKey:
+            if key in incoming:
+                self._secrets.save(key, incoming[key])
+            elif self.secret(key):
+                self._secrets.remove(key)
+        self._plex_server = None
+        config = with_local_settings(
+            decode_config(document.get("config")), self._config
+        )
+        self.update_config(config)
+        if config.immich.url:
+            self.register_folder(ConnectedSource.IMMICH)
 
     # --- job plumbing ----------------------------------------------------------------
 
@@ -1380,6 +1443,15 @@ class ConnectedController(QObject):
             self.secret(SecretKey.PINEPODS).get("api_key", ""),
         )
 
+    def pinepods_source(self) -> PinePodsClient | None:
+        """The connected PinePods, for the shows it serves; None when not connected."""
+
+        config = self._config.pinepods
+        if not config.username or not config.url:
+            return None
+        key = self.secret(SecretKey.PINEPODS).get("api_key", "")
+        return PinePodsClient(config.url, key) if key else None
+
     def pinepods_connect(self, url: str, api_key: str) -> None:
         """Check the address and key, then keep the key in the vault."""
 
@@ -1415,9 +1487,16 @@ class ConnectedController(QObject):
 
         client = self.pinepods()
 
-        def work(job: _Job) -> object:
+        def work(job: _Job) -> PinePodsShows:
             job.signals.progress.emit(self.tr("Listing your PinePods podcasts…"))
-            return client.podcasts()
+            shows = client.podcasts()
+            return PinePodsShows(
+                shows,
+                tuple(
+                    served_feed_url(client.base, client.user_id(), show.podcast_id)
+                    for show in shows
+                ),
+            )
 
         self._start("pinepods-podcasts", work)
 
@@ -1485,22 +1564,37 @@ class ConnectedController(QObject):
     def _pinepods_episodes(
         self, client: PinePodsClient, podcasts: PodcastSnapshot, job: _Job
     ) -> dict[str, tuple[PineEpisode, ...]]:
-        """PinePods' episodes of the shows subscribed on this iPod, by feed."""
+        """PinePods' episodes of the shows subscribed on this iPod.
 
-        wanted = {feed_key(s.feed_url) for s in podcasts.subscriptions} - {""}
-        shows = [
-            show for show in client.podcasts() if feed_key(show.feed_url) in wanted
-        ]
+        Keyed by the subscription's ``feed_key``: shows PinePods serves by their
+        podcast id, shows subscribed from the publisher's feed by that feed.
+        """
+
+        pods = client.podcasts()
+        by_id = {show.podcast_id: show for show in pods}
+        by_feed = {feed_key(show.feed_url): show for show in pods}
+        user = client.user_id()
+        wanted: list[tuple[str, PinePodcast]] = []
+        for subscription in podcasts.subscriptions:
+            served = parse_served_feed(subscription.feed_url)
+            if served is not None:
+                show = (
+                    by_id.get(served.podcast_id)
+                    if served.user_id == user and same_server(served.base, client.base)
+                    else None
+                )
+            else:
+                show = by_feed.get(feed_key(subscription.feed_url))
+            if show is not None:
+                wanted.append((feed_key(subscription.feed_url), show))
         episodes: dict[str, tuple[PineEpisode, ...]] = {}
-        for index, show in enumerate(shows, start=1):
+        for index, (key, show) in enumerate(wanted, start=1):
             if job.cancelled.is_set():
                 raise CancelledError
             job.signals.progress.emit(
-                f"PinePods: reading {show.title} ({index} of {len(shows)})…"
+                f"PinePods: reading {show.title} ({index} of {len(wanted)})…"
             )
-            episodes[feed_key(show.feed_url)] = client.episodes(
-                show.podcast_id, job.cancelled
-            )
+            episodes[key] = client.episodes(show.podcast_id, job.cancelled)
         return episodes
 
     def _pinepods_exchange(

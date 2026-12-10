@@ -27,6 +27,7 @@ class StubPlex:
         self.tracks = tracks
         self.fetched: list[str] = []
         self.offline = False
+        self.sent_size = 4_000  # what a download holds; Plex may report otherwise
 
     def library_tracks(
         self, _server: PlexServer, _cancelled: Event, *, skip: Iterable[str] = ()
@@ -56,7 +57,7 @@ class StubPlex:
         cancelled: Event | None = None,
     ) -> None:
         self.fetched.append(track.rating_key)
-        destination.write_bytes(b"x" * 4_000)
+        destination.write_bytes(b"x" * self.sent_size)
 
     def fetch_artwork(
         self, _server: PlexServer, _thumb: str, destination: Path
@@ -137,6 +138,32 @@ def test_plex_is_listed_downloaded_once_and_cached(tmp_path: Path) -> None:
     assert client.fetched == ["1", "1"]
     assert Path(fresh.path.path).read_bytes() == b"x" * 4_000
     assert not remote(tmp_path, client).discard(source(two))  # never downloaded
+
+
+def test_rating_back_sync_recognizes_a_download_whose_size_plex_misreported(
+    tmp_path: Path,
+) -> None:
+    from iOpenPod.app.back_sync import host_file_unchanged
+    from storage.host_input import LocalHostFile
+
+    client = StubPlex(tracks())
+    client.sent_size = 4_100  # the file was retagged since Plex last scanned it
+    downloader = remote(tmp_path, client)
+    one = downloader.catalog(Event()).items[0]
+    listed = source(one)
+    got = downloader.materialize(listed, lambda: None, lambda _p: None)
+    observed = LocalHostFile.observe(got.path)
+    assert observed.size_bytes != listed.size_bytes
+    # Back Sync checks the file against what Sync scanned: the download is it.
+    assert host_file_unchanged(listed, observed)
+    # A file changed after the download is not.
+    os.utime(got.path.path, ns=(1, observed.modified_ns + 1))
+    assert not host_file_unchanged(listed, LocalHostFile.observe(got.path))
+    # An ordinary Host file still needs its size and time unchanged.
+    from dataclasses import replace
+
+    local = replace(listed, remote=False)
+    assert not host_file_unchanged(local, observed)
 
 
 def test_earlier_picks_count_as_cached(tmp_path: Path) -> None:

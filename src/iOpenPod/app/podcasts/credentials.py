@@ -7,12 +7,15 @@ import json
 import re
 from dataclasses import dataclass, field
 from threading import RLock
-from typing import Protocol, cast
+from typing import TYPE_CHECKING, Protocol, cast
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 from iOpenPod.app.core.credential_vault import native_credential_vault
 from iOpenPod.app.podcasts.errors import PodcastFeedError
 from iOpenPod.app.podcasts.identity import normalize_feed_url
+
+if TYPE_CHECKING:
+    from iOpenPod.app.podcasts.services import PodcastService
 
 _SERVICE = "iOpenPod 2 Podcast Logins"
 
@@ -140,6 +143,14 @@ class PodcastAccess:
         self._store = store or SystemPodcastCredentialStore()
         self._session: dict[str, PodcastCredentials] = {}
         self._lock = RLock()
+        # Media servers (PinePods) that supply some shows' episodes and media.
+        self.services: tuple[PodcastService, ...] = ()
+
+    def feed_service(self, feed_url: str) -> PodcastService | None:
+        return next((s for s in self.services if s.owns_feed(feed_url)), None)
+
+    def media_service(self, media_url: str) -> PodcastService | None:
+        return next((s for s in self.services if s.owns_media(media_url)), None)
 
     def load(self, feed_url: str) -> PodcastCredentials | None:
         key = require_secure_feed(feed_url)

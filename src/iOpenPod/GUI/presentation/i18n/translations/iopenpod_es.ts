@@ -7452,7 +7452,7 @@ Elige Descargar e instalar para descargar Python, las bibliotecas de análisis y
     </message>
     <message>
         <source>Subscribes this iPod to every PinePods podcast it doesn&apos;t have yet. Episodes then download from each podcast&apos;s feed during Sync, as set on the Podcasts page (how many episodes, and clearing ones you&apos;ve heard). YouTube channels and podcasts that need a login are skipped.</source>
-        <translation>Suscribe este iPod a cada podcast de PinePods que aún no tenga. Después, los episodios se descargan del feed de cada podcast durante la sincronización, según lo configurado en la página Podcasts (cuántos episodios y si se quitan los escuchados). Se omiten los canales de YouTube y los podcasts que requieren inicio de sesión.</translation>
+        <translation type="vanished">Suscribe este iPod a cada podcast de PinePods que aún no tenga. Después, los episodios se descargan del feed de cada podcast durante la sincronización, según lo configurado en la página Podcasts (cuántos episodios y si se quitan los escuchados). Se omiten los canales de YouTube y los podcasts que requieren inicio de sesión.</translation>
     </message>
     <message>
         <source>Listening progress</source>
@@ -7492,7 +7492,7 @@ Elige Descargar e instalar para descargar Python, las bibliotecas de análisis y
     </message>
     <message>
         <source>PinePods has no podcast feeds to add.</source>
-        <translation>PinePods no tiene feeds de podcasts que añadir.</translation>
+        <translation type="vanished">PinePods no tiene feeds de podcasts que añadir.</translation>
     </message>
     <message>
         <source>Subscribing this iPod to {count} PinePods podcasts…</source>
@@ -7508,7 +7508,19 @@ Elige Descargar e instalar para descargar Python, las bibliotecas de análisis y
     </message>
     <message>
         <source>{count} YouTube channels were skipped.</source>
-        <translation>Se omitieron {count} canales de YouTube.</translation>
+        <translation type="vanished">Se omitieron {count} canales de YouTube.</translation>
+    </message>
+    <message>
+        <source>Subscribes this iPod to every PinePods podcast and YouTube channel it doesn&apos;t have yet. During Sync, PinePods serves the episodes, as set on the Podcasts page (how many episodes, and clearing ones you&apos;ve heard). A YouTube video PinePods hasn&apos;t fetched yet is fetched first, which needs downloads to the PinePods server turned on.</source>
+        <translation>Suscribe este iPod a cada podcast y canal de YouTube de PinePods que aún no tenga. Durante la sincronización, PinePods sirve los episodios, según lo configurado en la página Podcasts (cuántos episodios y si se borran los escuchados). Un vídeo de YouTube que PinePods aún no haya obtenido se obtiene primero; para ello deben estar activadas las descargas al servidor de PinePods.</translation>
+    </message>
+    <message>
+        <source>PinePods has no podcasts to add.</source>
+        <translation>PinePods no tiene podcasts que añadir.</translation>
+    </message>
+    <message>
+        <source>{count} were already on this iPod from their publishers&apos; feeds and were left as they are. To have PinePods serve one, remove it on the Podcasts page and add PinePods podcasts again.</source>
+        <translation>{count} ya estaban en este iPod desde los feeds de sus editores y se han dejado como estaban. Para que PinePods sirva uno, quítalo en la página Podcasts y vuelve a añadir los podcasts de PinePods.</translation>
     </message>
     <message>
         <source>{count} couldn&apos;t be added:</source>
@@ -9382,6 +9394,116 @@ Usa Editar para revisar sus reglas.</translation>
     <message>
         <source>Unlistened episodes removed after this time are skipped.</source>
         <translation>Los episodios sin escuchar que se quiten tras este tiempo se omitirán.</translation>
+    </message>
+</context>
+<context>
+    <name>PortableSettings</name>
+    <message>
+        <source>Connected settings on this iPod</source>
+        <translation>Ajustes conectados en este iPod</translation>
+    </message>
+    <message>
+        <source>Choose a PIN of at least {count} characters. You&apos;ll enter it on each computer you sync this iPod with. A longer one is harder to guess if the iPod is lost.</source>
+        <translation>Elige un PIN de al menos {count} caracteres. Lo introducirás en cada ordenador con el que sincronices este iPod. Uno más largo es más difícil de adivinar si pierdes el iPod.</translation>
+    </message>
+    <message>
+        <source>Use a PIN of at least {count} characters.</source>
+        <translation>Usa un PIN de al menos {count} caracteres.</translation>
+    </message>
+    <message>
+        <source>Enter the PIN again.</source>
+        <translation>Vuelve a introducir el PIN.</translation>
+    </message>
+    <message>
+        <source>The two PINs don&apos;t match.</source>
+        <translation>Los dos PIN no coinciden.</translation>
+    </message>
+    <message>
+        <source>Use this iPod&apos;s Connected settings?</source>
+        <translation>¿Usar los ajustes conectados de este iPod?</translation>
+    </message>
+    <message>
+        <source>The iPod&apos;s Connected Sources, their sign-ins and progress records, and its Last.fm and ListenBrainz accounts replace this computer&apos;s. Where Connected files are kept, Plex path mappings, the download cache and uploaded calendar and contact files stay as they are.</source>
+        <translation>Las fuentes conectadas del iPod, con sus inicios de sesión y registros de progreso, y sus cuentas de Last.fm y ListenBrainz sustituyen a las de este ordenador. La ubicación de los archivos conectados, las correspondencias de rutas de Plex, la caché de descargas y los archivos de calendario y contactos subidos se quedan como están.</translation>
+    </message>
+    <message>
+        <source>Enter the PIN for this iPod&apos;s Connected settings.</source>
+        <translation>Introduce el PIN de los ajustes conectados de este iPod.</translation>
+    </message>
+    <message>
+        <source>Remove Connected settings from this iPod?</source>
+        <translation>¿Quitar los ajustes conectados de este iPod?</translation>
+    </message>
+    <message>
+        <source>The sealed copy on the iPod is deleted. Every computer keeps the settings it has now, and they stop following each other.</source>
+        <translation>Se elimina la copia cifrada del iPod. Cada ordenador conserva los ajustes que tiene ahora y dejan de seguirse entre sí.</translation>
+    </message>
+    <message>
+        <source>Connect an iPod to carry your Connected Sources (Plex, Immich, Memos, Grimmory, BookOrbit, PinePods and calendar links, with their sign-ins and progress records) and your Last.fm and ListenBrainz accounts on it, sealed with a PIN, so another computer can use them.</source>
+        <translation>Conecta un iPod para llevar en él tus fuentes conectadas (Plex, Immich, Memos, Grimmory, BookOrbit, PinePods y enlaces de calendario, con sus inicios de sesión y registros de progreso) y tus cuentas de Last.fm y ListenBrainz, cifradas con un PIN, para que otro ordenador pueda usarlas.</translation>
+    </message>
+    <message>
+        <source>Off. Turn it on to carry your Connected Sources (with their sign-ins and progress records) and your Last.fm and ListenBrainz accounts on this iPod, encrypted with a PIN you choose. Another computer then needs only the PIN.</source>
+        <translation>Desactivado. Actívalo para llevar en este iPod tus fuentes conectadas (con sus inicios de sesión y registros de progreso) y tus cuentas de Last.fm y ListenBrainz, cifradas con un PIN que elijas. Otro ordenador solo necesitará el PIN.</translation>
+    </message>
+    <message>
+        <source>This iPod carries Connected settings from another computer (saved {date}). Enter their PIN to use them here.</source>
+        <translation>Este iPod lleva ajustes conectados de otro ordenador (guardados el {date}). Introduce su PIN para usarlos aquí.</translation>
+    </message>
+    <message>
+        <source>On. This computer and the iPod keep each other up to date; changes made on another computer arrive when you connect the iPod here. Last saved {date}.</source>
+        <translation>Activado. Este ordenador y el iPod se mantienen al día mutuamente; los cambios hechos en otro ordenador llegan cuando conectas el iPod aquí. Guardado por última vez el {date}.</translation>
+    </message>
+    <message>
+        <source>Carry Connected settings on this iPod</source>
+        <translation>Llevar los ajustes conectados en este iPod</translation>
+    </message>
+    <message>
+        <source>Settings that travel with the iPod</source>
+        <translation>Ajustes que viajan con el iPod</translation>
+    </message>
+    <message>
+        <source>Turn On…</source>
+        <translation>Activar…</translation>
+    </message>
+    <message>
+        <source>Enter PIN…</source>
+        <translation>Introducir PIN…</translation>
+    </message>
+    <message>
+        <source>Turn Off…</source>
+        <translation>Desactivar…</translation>
+    </message>
+</context>
+<context>
+    <name>PortableSettingsController</name>
+    <message>
+        <source>The iPod is busy. Try again when it&apos;s idle.</source>
+        <translation>El iPod está ocupado. Vuelve a intentarlo cuando esté libre.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach the Connected settings on the iPod: {error}</source>
+        <translation>No se pudo acceder a los ajustes conectados del iPod: {error}</translation>
+    </message>
+    <message>
+        <source>Some Connected settings from the iPod couldn&apos;t be used here: {parts}</source>
+        <translation>Algunos ajustes conectados del iPod no se pudieron usar aquí: {parts}</translation>
+    </message>
+    <message>
+        <source>{parts} changed on this computer and on another one since they last matched; the iPod&apos;s copy is used.</source>
+        <translation>{parts} cambiaron en este ordenador y en otro desde la última vez que coincidieron; se usa la copia del iPod.</translation>
+    </message>
+    <message>
+        <source>Connected settings are on this iPod. On another computer, connect the iPod and enter the PIN.</source>
+        <translation>Los ajustes conectados están en este iPod. En otro ordenador, conecta el iPod e introduce el PIN.</translation>
+    </message>
+    <message>
+        <source>This computer now uses the iPod&apos;s Connected settings.</source>
+        <translation>Este ordenador usa ahora los ajustes conectados del iPod.</translation>
+    </message>
+    <message>
+        <source>Connected settings were removed from this iPod. This computer keeps its own.</source>
+        <translation>Se quitaron los ajustes conectados de este iPod. Este ordenador conserva los suyos.</translation>
     </message>
 </context>
 <context>
@@ -14138,6 +14260,10 @@ Playlists: %3</translation>
         <translation>No se pudieron guardar los datos de inicio de sesión del pódcast. Desbloquea el almacén de credenciales del sistema o desactiva «Recordar en este equipo» y vuelve a intentarlo.</translation>
     </message>
     <message>
+        <source>Couldn&apos;t reach PinePods. Check your connection and try again.</source>
+        <translation>No se pudo contactar con PinePods. Comprueba la conexión e inténtalo de nuevo.</translation>
+    </message>
+    <message>
         <source>Cover Flow devices are sensitive to Artist+Album differences and same-name albums.</source>
         <translation>Los dispositivos con Cover Flow son sensibles a las diferencias de artista y álbum y a los álbumes con el mismo nombre.</translation>
     </message>
@@ -16214,6 +16340,38 @@ Playlists: %3</translation>
         <translation>Phase · {detail} · {completed}/{total} pistas</translation>
     </message>
     <message>
+        <source>PinePods didn&apos;t let iOpenPod have this episode. Check the API key on the PinePods page.</source>
+        <translation>PinePods no ha dado este episodio a iOpenPod. Comprueba la clave de API en la página PinePods.</translation>
+    </message>
+    <message>
+        <source>PinePods has no episodes of this podcast yet.</source>
+        <translation>PinePods aún no tiene episodios de este podcast.</translation>
+    </message>
+    <message>
+        <source>PinePods has no videos of this channel yet.</source>
+        <translation>PinePods aún no tiene vídeos de este canal.</translation>
+    </message>
+    <message>
+        <source>PinePods hasn&apos;t got this video, and downloads to the PinePods server are turned off.</source>
+        <translation>PinePods no tiene este vídeo y las descargas al servidor de PinePods están desactivadas.</translation>
+    </message>
+    <message>
+        <source>PinePods is still getting this video from YouTube. It will come at a later Sync.</source>
+        <translation>PinePods aún está obteniendo este vídeo de YouTube. Llegará en una sincronización posterior.</translation>
+    </message>
+    <message>
+        <source>PinePods no longer has this episode.</source>
+        <translation>PinePods ya no tiene este episodio.</translation>
+    </message>
+    <message>
+        <source>PinePods no longer has this podcast. Remove it on the Podcasts page, or add it in PinePods again.</source>
+        <translation>PinePods ya no tiene este podcast. Quítalo en la página Podcasts o vuelve a añadirlo en PinePods.</translation>
+    </message>
+    <message>
+        <source>PinePods sent the episode somewhere else; it wasn&apos;t followed.</source>
+        <translation>PinePods redirigió el episodio a otra dirección; no se siguió.</translation>
+    </message>
+    <message>
         <source>Reading and checking audio</source>
         <translation>Leyendo y comprobando audio</translation>
     </message>
@@ -17066,6 +17224,14 @@ El análisis acústico sigue disponible.</translation>
     <message>
         <source>This iPod layout cannot store the playback date; the original sidecar will be archived.</source>
         <translation>Este formato de iPod no puede almacenar la fecha de reproducción; se archivará el archivo auxiliar original.</translation>
+    </message>
+    <message>
+        <source>This isn&apos;t a PinePods episode address.</source>
+        <translation>Esta no es una dirección de episodio de PinePods.</translation>
+    </message>
+    <message>
+        <source>This isn&apos;t a PinePods podcast address.</source>
+        <translation>Esta no es una dirección de podcast de PinePods.</translation>
     </message>
     <message>
         <source>This model or firmware has not been verified for preference editing.</source>

@@ -54,8 +54,13 @@ class PineServer:
             104: (0, False, 0),
         }
     )
+    # YouTube video id -> stored, like ``stored``; ids are counted apart from episodes'.
+    videos: dict[int, tuple[int, bool, int]] = field(
+        default_factory=lambda: {101: (300, False, NOW - 600)}
+    )
     sent: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     pages: list[int] = field(default_factory=list[int])
+    downloads: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
 
     def transport(self) -> FakeTransport:
         return FakeTransport(
@@ -65,6 +70,7 @@ class PineServer:
                 f"GET {BASE}/api/data/return_pods/7": self._pods,
                 f"GET {BASE}/api/data/podcast_episodes": self._episodes,
                 f"POST {BASE}/api/data/progress": self._progress,
+                f"POST {BASE}/api/data/download_podcast": self._download,
             }
         )
 
@@ -108,6 +114,9 @@ class PineServer:
                         "podcastid": 2,
                         "podcastname": "A Channel",
                         "feedurl": "https://www.youtube.com/channel/UC123",
+                        "artworkurl": "https://yt3.example.com/channel.jpg",
+                        "description": "<p>Videos &amp; more</p>",
+                        "is_youtube": True,
                         "explicit": False,
                         "is_favorite": False,
                         "is_video": True,
@@ -123,9 +132,27 @@ class PineServer:
     ) -> HttpResponse:
         self._authorized(headers)
         query = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
-        assert (query["user_id"], query["podcast_id"]) == ("7", "1")
+        assert query["user_id"] == "7" and query["podcast_id"] in ("1", "2")
         offset, limit = int(query["offset"]), int(query["limit"])
         self.pages.append(offset)
+        if query["podcast_id"] == "2":
+            position, completed, _at = self.videos[101]
+            video = {
+                **self.episode(
+                    101,
+                    "Video One",
+                    "https://www.youtube.com/watch?v=abc",
+                    "2026-02-01T12:00:00",
+                ),
+                "podcastname": "A Channel",
+                "Episodedescription": "Watch <b>this</b>",
+                "Episodeartwork": "https://i.ytimg.com/vi/abc/hq.jpg",
+                "Listenduration": position or None,
+                "Completed": completed,
+                "is_youtube": True,
+                "is_video": True,
+            }
+            return reply({"episodes": [video][offset : offset + limit], "total": 1})
         rows = [
             self.episode(
                 101,
@@ -188,11 +215,13 @@ class PineServer:
         results = []
         for update in request["updates"]:
             episode = update["episode_id"]
-            if episode not in self.stored:
+            youtube = bool(update["is_youtube"])
+            stored = self.videos if youtube else self.stored
+            if episode not in stored:
                 results.append(
                     {
                         "episode_id": episode,
-                        "is_youtube": False,
+                        "is_youtube": youtube,
                         "found": False,
                         "applied": False,
                         "position": 0,
@@ -203,7 +232,7 @@ class PineServer:
                 continue
             age = max(0, (request["sent_at"] - update["at"]) // 1000)
             observed = NOW - min(age, 90 * 86_400)
-            position, completed, at = self.stored[episode]
+            position, completed, at = stored[episode]
             applied = observed >= at
             if applied:
                 completed = update["finished"] or (
@@ -211,11 +240,11 @@ class PineServer:
                 )
                 position = 0 if update["finished"] else int(update["position"])
                 at = observed
-                self.stored[episode] = (position, completed, at)
+                stored[episode] = (position, completed, at)
             results.append(
                 {
                     "episode_id": episode,
-                    "is_youtube": False,
+                    "is_youtube": youtube,
                     "found": True,
                     "applied": applied,
                     "position": position,
@@ -224,6 +253,13 @@ class PineServer:
                 }
             )
         return reply({"results": results})
+
+    def _download(
+        self, _m: str, _u: str, headers: Mapping[str, str], body: bytes | None
+    ) -> HttpResponse:
+        self._authorized(headers)
+        self.downloads.append(json.loads(body or b"{}"))
+        return reply({"detail": "queued", "task_id": "t1"})
 
 
 def client(server: PineServer) -> PinePodsClient:

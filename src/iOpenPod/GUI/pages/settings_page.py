@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from iOpenPod.app.connected.portable_controller import PortableSettingsController
 from iOpenPod.app.connected_controller import ConnectedController
 from iOpenPod.app.core.logging import active_log_path
 from iOpenPod.app.core.settings.definitions import (
@@ -76,6 +77,7 @@ from iOpenPod.GUI.widgets.browser_chrome import PageHeader
 from iOpenPod.GUI.widgets.ipod_preferences import IPodPreferencesView
 from iOpenPod.GUI.widgets.media_cache_settings import MediaCacheSettings
 from iOpenPod.GUI.widgets.media_tools_settings import MediaToolsSettings
+from iOpenPod.GUI.widgets.portable_settings import PortableSettings
 from iOpenPod.GUI.widgets.scrobbling_settings import ScrobblingSettings
 from iOpenPod.GUI.widgets.setting_group import SettingGroup, SettingRow
 from iOpenPod.GUI.widgets.settings_editor import ScopedSettingBinding, SettingsEditor
@@ -110,6 +112,7 @@ class SettingsPage(QWidget):
         scrobbling: ScrobbleController | None = None,
         connected: ConnectedController | None = None,
         preferences: "PreferencesController | None" = None,
+        portable: PortableSettingsController | None = None,
     ) -> None:
         super().__init__(parent)
         self._settings = settings
@@ -407,9 +410,17 @@ class SettingsPage(QWidget):
         self._media_cache_settings = (
             MediaCacheSettings(connected, self) if connected is not None else None
         )
+        self._portable_settings = (
+            PortableSettings(portable, self) if portable is not None else None
+        )
         self._sync_tab = self._add_tab(
             "syncSettingsScroll",
             self._sync_settings,
+            *(
+                (self._portable_settings,)
+                if self._portable_settings is not None
+                else ()
+            ),
             *(
                 (self._scrobbling_settings,)
                 if self._scrobbling_settings is not None
