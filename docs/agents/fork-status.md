@@ -46,7 +46,6 @@ before you start. Update it in the same pull request as your work.
     with `HOME=/home/<user>`.
   - Only root-owned links directly under `/` are trusted
     (`storage._filesystem.canonical_host_path`).
-
 - **#13 Agent guides (v2.1.4-6):** added `fork-workflow.md` and this hand-off
   page, and removed a real user name from test fixtures.
 
