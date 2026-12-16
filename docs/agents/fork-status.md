@@ -6,8 +6,8 @@ before you start. Update it in the same pull request as your work.
 
 ## Current release
 
-- **v2.1.4-5** (upstream 2.1.4, fork revision 5).
-- The next release is `2.1.4.post6` / `v2.1.4-6`, unless upstream is merged first.
+- **v2.1.4-6** (upstream 2.1.4, fork revision 6).
+- The next release is `2.1.4.post7` / `v2.1.4-7`, unless upstream is merged first.
   After an upstream merge, the revision starts again at 1.
 - The next fork ADR number is **0910**.
 
@@ -46,6 +46,9 @@ before you start. Update it in the same pull request as your work.
     with `HOME=/home/<user>`.
   - Only root-owned links directly under `/` are trusted
     (`storage._filesystem.canonical_host_path`).
+
+- **#13 Agent guides (v2.1.4-6):** added `fork-workflow.md` and this hand-off
+  page, and removed a real user name from test fixtures.
 
 ## Open or offered, not agreed
 
