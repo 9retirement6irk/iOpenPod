@@ -324,7 +324,10 @@ uv run pytest
 ```
 
 Start with [AGENTS.md](AGENTS.md), [CONTEXT.md](CONTEXT.md) and
-[GLOSSARY.md](GLOSSARY.md). The fork's design is recorded in
+[GLOSSARY.md](GLOSSARY.md).
+Agents and contributors working on the fork should also read
+[docs/agents/fork-workflow.md](docs/agents/fork-workflow.md) and keep
+[docs/agents/fork-status.md](docs/agents/fork-status.md) up to date. The fork's design is recorded in
 [ADR-0900](docs/adr/0900-add-connected-sources-and-ipod-extras.md); fork decision
 records are numbered from 0900 so upstream merges never collide.
 

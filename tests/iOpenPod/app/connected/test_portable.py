@@ -155,7 +155,7 @@ def test_connected_settings_travel_but_this_computers_own_stay(tmp_path: Path) -
         first.update_config(
             replace(
                 first.config,
-                folder_root="/Users/will/Music/iOpenPod Connected",
+                folder_root="/Users/alex/Music/iOpenPod Connected",
                 plex=PlexConfig(
                     "srv",
                     "Home",
@@ -183,7 +183,7 @@ def test_connected_settings_travel_but_this_computers_own_stay(tmp_path: Path) -
         exported = first.portable_export()
         text = json.dumps(exported)
         assert "/Volumes/NAS" not in text and "work.ics" not in text
-        assert "/Users/will" not in text
+        assert "/Users/alex" not in text
 
         second.portable_restore(json.loads(text))
         config = second.config
