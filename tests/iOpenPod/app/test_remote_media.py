@@ -308,11 +308,11 @@ def test_a_song_synced_on_another_computer_shows_as_ticked_and_unchanged(
 
     mac_cache = (
         tmp_path
-        / "Users/will/Music/iOpenPod Connected/Plex/Band/Album/03 Song [1].flac"
+        / "Users/alex/Music/iOpenPod Connected/Plex/Band/Album/03 Song [1].flac"
     )
     windows_cache = (
         tmp_path
-        / "C/Users/will/Music/iOpenPod Connected/Plex/Band/Album/03 Song [1].flac"
+        / "C/Users/alex/Music/iOpenPod Connected/Plex/Band/Album/03 Song [1].flac"
     )
     on_windows = item(windows_cache)  # same Plex server and item, not cached here
     synced_on_mac = _ipod_track(

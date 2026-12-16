@@ -155,6 +155,13 @@ Private work items live as ignored Markdown files under `.scratch/`. See
 Local work items use the project's five standard status names. See
 `docs/agents/triage-labels.md`.
 
+### Fork workflow
+
+This repository is a fork. Before working on it, read `docs/agents/fork-workflow.md`
+for branches, checks, releases and the rules on secrets and personal data. Read
+`docs/agents/fork-status.md` for the current release and open work, and update it
+in the same pull request as your change so other agents stay in sync.
+
 ### Domain docs
 
 This is a single-context repository. Read `CONTEXT.md`, `GLOSSARY.md`,
